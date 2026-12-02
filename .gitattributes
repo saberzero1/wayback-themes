@@ -1,0 +1,2 @@
+# Fixture files are checked against sha256 hashes; keep them byte-for-byte.
+test/fixtures/archive/** -text

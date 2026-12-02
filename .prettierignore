@@ -1,0 +1,9 @@
+main.js
+package-lock.json
+node_modules
+coverage
+.obsidian-cache
+test-vault/.obsidian/plugins
+test-vault/.obsidian/themes
+*.md
+test/fixtures/archive

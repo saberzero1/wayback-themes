@@ -1,0 +1,13 @@
+{
+  "theme": "future-glass",
+  "version": "1.0.0",
+  "source": {
+    "type": "commit",
+    "repo": "carol/future-glass",
+    "date": "2025-01-01T12:00:00Z"
+  },
+  "files": {
+    "theme.css": "56c44063de41aaa056b7d8a7ae84d16182f246fe1433704bbcd8ef9f621ea6fc",
+    "manifest.json": "21f4e61dcb10ea50b2651d057e794cadd78d80b11dae34d3a885b973ecfa9412"
+  }
+}

@@ -1,108 +1,103 @@
-# Obsidian Sample Plugin
+# Wayback Themes
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+A theme browser for [Obsidian](https://obsidian.md), like the built-in one, but
+with every version of every community theme that was ever listed. Use it to:
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+- **Go back to an older version** of a theme after an update you don't like.
+- **Install themes that are no longer listed**, including themes whose
+  repositories have been deleted.
+- **Install versions that claim to need a newer Obsidian** (optional, off by
+  default). Theme `minAppVersion` requirements are often stricter than needed.
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+Themes come from the
+[Obsidian theme archive](https://github.com/saberzero1/obsidian-theme-archive),
+which keeps a byte-for-byte copy of every released version of every community
+theme, updated daily.
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+## Usage
 
-## First time developing plugins?
+Open the browser from the ribbon (history icon), the command palette
+(**Wayback Themes: Open theme browser**), or **Settings → Wayback Themes →
+Open**.
 
-Quick starting guide for new plugin devs:
+- Search by theme name, author or repository, and filter by status (listed /
+  no longer listed), dark or light mode, and whether the theme is installed.
+- Select a theme to see its details and every archived version, newest first,
+  with the date, the Obsidian version it requires, and where the archive found
+  it.
+- Select **Install** next to a version, then **Use** to switch to it.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+A theme is installed into `<vault>/.obsidian/themes/<theme name>/`, the same
+folder Obsidian's own theme browser uses, so it replaces (and can be replaced
+by) the official install. Versions from before themes had a `manifest.json`
+are installed with version `0.0.0`.
 
-## Releasing new releases
+> [!NOTE]
+> Obsidian checks installed themes for updates. If you install an older
+> version of a theme that is still listed, Obsidian will offer to update it
+> under **Settings → Appearance → Themes**. Don't accept the update if you
+> want to keep the older version.
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+## Settings
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+| Setting | Default | |
+| --- | --- | --- |
+| Show unsupported versions | Off | Also offer versions whose manifest requires a newer Obsidian. When installed, their `minAppVersion` is lowered to your Obsidian version. They may not display correctly. |
+| Show screenshots | On | Load theme screenshots. Turn off to save data. |
+| Confirm before replacing | On | Ask before replacing an installed theme with another version. |
+| Refresh interval | 24 hours | How long the downloaded list of themes is reused before it's downloaded again. |
 
-## Adding your plugin to the community plugin list
+## Network use and privacy
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+This plugin needs network access, because the themes it installs aren't part
+of the plugin. All requests go to GitHub (`raw.githubusercontent.com`), only
+when you open the browser, refresh the list or install a theme:
 
-## How to use
+- the archive index (`index.json`, about 250 KB compressed), cached in the
+  plugin's folder for the refresh interval;
+- theme screenshots, while browsing (can be turned off);
+- the files of the version you install. Each download is checked against the
+  sha256 checksum recorded in the archive before anything is written.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+No data about you or your vault is sent, and there is no telemetry. The
+plugin only writes to `.obsidian/themes/` and its own plugin folder.
 
-## Manually installing the plugin
+Themes belong to their authors and are distributed under their own licenses.
+See each theme's repository, linked in the browser.
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
+## Development
 
-## Improve code quality with eslint
+Requires Node.js 22.12 or later. On NixOS (or with Nix), `nix develop` (or
+direnv) provides Node and the libraries Obsidian needs for end-to-end tests.
 
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```sh
+npm install
+npm run dev          # build on change and copy into test-vault/
+npm run build        # production build
+npm run lint         # ESLint (eslint-plugin-obsidianmd) + Stylelint
+npm run typecheck    # source and tests
+npm test             # unit tests (Vitest)
+npm run test:coverage
+npm run test:e2e     # end-to-end tests in a real Obsidian (WebdriverIO)
+npm run verify       # everything except e2e
 ```
 
-If you have multiple URLs, you can also do:
+End-to-end tests download Obsidian into `.obsidian-cache/` and open it with
+`test-vault/`. To run them without windows popping up, use
+`e2e-headless` from the Nix shell (a private Xvfb display). Set
+`OBSIDIAN_VERSION` to test a specific Obsidian version. They never contact the
+real archive: the specs serve `test/fixtures/archive/` instead.
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+### Releasing
+
+```sh
+npm version patch   # bumps package.json, manifest.json and versions.json
+git push --follow-tags
 ```
 
-## API Documentation
+The release workflow builds the plugin and drafts a GitHub release with
+`main.js`, `manifest.json` and `styles.css`.
 
-See https://docs.obsidian.md
+## License
 
-## Contributing to this sample plugin
-
-Only collaborators can open pull requests in this repository. To propose a change:
-
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
-
-If you created your plugin from this template, remove this section from your README.
+[MIT](LICENSE)

@@ -1,0 +1,50 @@
+/** Where a theme stands in Obsidian's community theme list. */
+export type ThemeStatus = 'listed' | 'delisted' | 'removed';
+
+export type ThemeMode = 'dark' | 'light';
+
+/** One archived version of a theme. */
+export interface ArchiveVersion {
+	/** The archive's version directory: `1.2.3`, `legacy-20210101`, ... */
+	version: string;
+	/** The stylesheet to install: `theme.css`, or `obsidian.css` for pre-0.16 themes. */
+	cssFile: 'theme.css' | 'obsidian.css';
+	/** Whether the archive kept a `manifest.json` for this version. */
+	hasManifest: boolean;
+	/** `minAppVersion` from the archived manifest, if it had one. */
+	minAppVersion?: string;
+	/** Where the archive found this version: `release`, `commit`, ... */
+	source?: string;
+	/** ISO date of the commit or release this version came from. */
+	date?: string;
+}
+
+/** A theme in the archive, with every archived version. */
+export interface ArchiveTheme {
+	/** Stable archive id (a slug of the theme's name). */
+	id: string;
+	/** The theme's current name in the community list. */
+	name: string;
+	author: string;
+	/** The theme's latest GitHub repository (`owner/name`). */
+	repo: string;
+	/** Every repository the theme was ever listed under, oldest first. */
+	repos: string[];
+	status: ThemeStatus;
+	/** Whether the latest repository no longer exists. */
+	repoGone: boolean;
+	modes: ThemeMode[];
+	/** File name of the archived screenshot, if there is one. */
+	screenshot: string | null;
+	firstListed?: string;
+	lastListed?: string;
+	/** Versions, oldest first. Never empty. */
+	versions: ArchiveVersion[];
+}
+
+export interface ArchiveIndex {
+	/** When the archive last read Obsidian's community list. */
+	generatedAt?: string;
+	themes: ArchiveTheme[];
+	byId: Map<string, ArchiveTheme>;
+}

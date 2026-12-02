@@ -6,6 +6,8 @@ export default defineConfig(
 	globalIgnores([
 		'node_modules',
 		'dist',
+		'coverage',
+		'.obsidian-cache',
 		'esbuild.config.mjs',
 		'version-bump.mjs',
 		'versions.json',
@@ -13,6 +15,10 @@ export default defineConfig(
 		'package.json',
 		'package-lock.json',
 		'tsconfig.json',
+		'wdio.conf.mts',
+		'vitest.config.ts',
+		'test',
+		'test-vault',
 	]),
 	{
 		languageOptions: {
@@ -29,4 +35,21 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		rules: {
+			'obsidianmd/ui/sentence-case': [
+				'error',
+				{
+					acronyms: ['CSS', 'HTTP', 'URL'],
+					brands: [
+						'GitHub',
+						'Obsidian',
+						'Quartz Themes',
+						'Wayback Themes',
+						'jsDelivr',
+					],
+				},
+			],
+		},
+	},
 );

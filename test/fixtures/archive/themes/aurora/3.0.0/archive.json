@@ -1,0 +1,13 @@
+{
+  "theme": "aurora",
+  "version": "3.0.0",
+  "source": {
+    "type": "release",
+    "repo": "alice/aurora-theme",
+    "date": "2026-01-01T12:00:00Z"
+  },
+  "files": {
+    "theme.css": "351767f847be5421643c25dca9e89a7d42a56d424fbb0732495b4047ad287552",
+    "manifest.json": "b0c764fc7e9b900aff8d78ab8874dda40d9c4963a3a41b15195b527560e2b315"
+  }
+}

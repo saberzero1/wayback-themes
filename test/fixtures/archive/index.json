@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "generated_from_date": "2026-12-01T00:00:00Z",
+  "themes": {
+    "aurora": {
+      "name": "Aurora",
+      "author": "alice",
+      "repo": "alice/aurora-theme",
+      "repos": [
+        "alice/old-aurora",
+        "alice/aurora-theme"
+      ],
+      "status": "listed",
+      "repo_gone": false,
+      "modes": [
+        "dark",
+        "light"
+      ],
+      "screenshot": "screenshot.png",
+      "first_listed": "2021-01-01T00:00:00Z",
+      "versions": [
+        {
+          "version": "legacy-20210101",
+          "css": "obsidian.css",
+          "manifest": false,
+          "source": "commit",
+          "date": "2021-01-01T12:00:00Z"
+        },
+        {
+          "version": "1.0.0",
+          "css": "theme.css",
+          "manifest": true,
+          "source": "release",
+          "date": "2022-03-01T12:00:00Z",
+          "min_app_version": "0.16.0"
+        },
+        {
+          "version": "2.0.0",
+          "css": "theme.css",
+          "manifest": true,
+          "source": "release",
+          "date": "2023-05-01T12:00:00Z",
+          "min_app_version": "1.0.0"
+        },
+        {
+          "version": "3.0.0",
+          "css": "theme.css",
+          "manifest": true,
+          "source": "release",
+          "date": "2026-01-01T12:00:00Z",
+          "min_app_version": "99.0.0"
+        }
+      ]
+    },
+    "old-paper": {
+      "name": "Old Paper",
+      "author": "bob",
+      "repo": "bob/old-paper",
+      "repos": [
+        "bob/old-paper"
+      ],
+      "status": "removed",
+      "repo_gone": true,
+      "modes": [
+        "light"
+      ],
+      "first_listed": "2020-06-01T00:00:00Z",
+      "last_listed": "2021-06-01T00:00:00Z",
+      "versions": [
+        {
+          "version": "legacy-20200601",
+          "css": "obsidian.css",
+          "manifest": false,
+          "source": "commit",
+          "date": "2020-06-01T12:00:00Z"
+        }
+      ]
+    },
+    "future-glass": {
+      "name": "Future Glass",
+      "author": "carol",
+      "repo": "carol/future-glass",
+      "repos": [
+        "carol/future-glass"
+      ],
+      "status": "delisted",
+      "repo_gone": false,
+      "modes": [
+        "dark"
+      ],
+      "first_listed": "2025-01-01T00:00:00Z",
+      "last_listed": "2025-06-01T00:00:00Z",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "css": "theme.css",
+          "manifest": true,
+          "source": "commit",
+          "date": "2025-01-01T12:00:00Z",
+          "min_app_version": "99.0.0"
+        }
+      ]
+    },
+    "rose-pine": {
+      "name": "Ros\u00e9 Pine",
+      "author": "dave",
+      "repo": "dave/rose-pine-obsidian",
+      "repos": [
+        "dave/rose-pine-obsidian"
+      ],
+      "status": "listed",
+      "repo_gone": false,
+      "modes": [
+        "dark"
+      ],
+      "first_listed": "2022-01-01T00:00:00Z",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "css": "theme.css",
+          "manifest": true,
+          "source": "commit",
+          "date": "2022-01-02T12:00:00Z",
+          "min_app_version": "1.0.0"
+        }
+      ]
+    }
+  }
+}

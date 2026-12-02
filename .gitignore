@@ -1,22 +1,27 @@
-# vscode
-.vscode 
-
-# Intellij
+# Editors
+.vscode
 *.iml
 .idea
 
 # npm
 node_modules
 
-# Don't include the compiled main.js file in the repo.
-# They should be uploaded to GitHub releases instead.
-main.js
-
-# Exclude sourcemaps
+# Build output: main.js is attached to GitHub releases, not committed.
+/main.js
 *.map
 
-# obsidian
+# Obsidian plugin data
 data.json
 
-# Exclude macOS Finder (System Explorer) View States
+# Tests
+coverage/
+.obsidian-cache/
+test-vault/.obsidian/plugins/
+test-vault/.obsidian/themes/
+test-vault/.obsidian/workspace.json
+test-vault/.obsidian/workspace-mobile.json
+test-vault/.obsidian/appearance.json
+
+# OS
 .DS_Store
+.direnv/

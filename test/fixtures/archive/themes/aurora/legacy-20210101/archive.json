@@ -1,0 +1,12 @@
+{
+  "theme": "aurora",
+  "version": "legacy-20210101",
+  "source": {
+    "type": "commit",
+    "repo": "alice/aurora-theme",
+    "date": "2021-01-01T12:00:00Z"
+  },
+  "files": {
+    "obsidian.css": "0ae32214e2c6d9ede46d18ffab0bab38ab466c55d4d70d09835f3a3efd6cc8c4"
+  }
+}

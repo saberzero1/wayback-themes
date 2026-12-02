@@ -1,0 +1,13 @@
+{
+  "theme": "rose-pine",
+  "version": "1.0.0",
+  "source": {
+    "type": "commit",
+    "repo": "dave/rose-pine-obsidian",
+    "date": "2022-01-02T12:00:00Z"
+  },
+  "files": {
+    "theme.css": "97a86b9ebe22e3ed04cf484be1ed6ecbc7a4c4ca8de5952416b81bb06010ef52",
+    "manifest.json": "c96dda1857a32820eb0d4e8e859505e0b645406eddf726f6fffb62985bf24e06"
+  }
+}
