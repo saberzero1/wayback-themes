@@ -83,6 +83,8 @@ See each theme's repository, linked in the browser.
 
 ## Development
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor guide.
+
 Requires Node.js 22.12 or later. On NixOS (or with Nix), `nix develop` (or
 direnv) provides Node and the libraries Obsidian needs for end-to-end tests.
 
