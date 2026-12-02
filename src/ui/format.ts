@@ -20,6 +20,7 @@ export const STATUS_LABELS: Record<ThemeStatus, string> = {
 export const SOURCE_LABELS: Record<string, string> = {
 	release: 'GitHub release',
 	commit: 'Repository history',
+	branch: 'Other branch or tag',
 	'quartz-themes': 'Quartz Themes snapshot',
 	jsdelivr: 'jsDelivr cache',
 	vault: 'Copy from a public vault',
