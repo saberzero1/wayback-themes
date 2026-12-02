@@ -16,6 +16,8 @@ export default defineConfig(
 		'package-lock.json',
 		'tsconfig.json',
 		'wdio.conf.mts',
+		'wdio.mobile.conf.mts',
+		'wdio.android.conf.mts',
 		'vitest.config.ts',
 		'test',
 		'test-vault',

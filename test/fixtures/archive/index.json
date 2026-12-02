@@ -4,6 +4,10 @@
   "themes": {
     "aurora": {
       "name": "Aurora",
+      "names": [
+        "Northern Lights",
+        "Aurora"
+      ],
       "author": "alice",
       "repo": "alice/aurora-theme",
       "repos": [
@@ -72,12 +76,20 @@
           "css": "obsidian.css",
           "manifest": false,
           "source": "commit",
-          "date": "2020-06-01T12:00:00Z"
+          "date": "2020-06-01T12:00:00Z",
+          "remote_hosts": [
+            "fonts.googleapis.com",
+            "images.unsplash.com"
+          ]
         }
       ]
     },
     "future-glass": {
       "name": "Future Glass",
+      "names": [
+        "Old Paper",
+        "Future Glass"
+      ],
       "author": "carol",
       "repo": "carol/future-glass",
       "repos": [

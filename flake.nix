@@ -19,6 +19,8 @@
                     inherit system;
                     config = {
                         allowUnfree = true;
+                        # The Android SDK (android shell only) needs its license accepted.
+                        android_sdk.accept_license = true;
                     };
                 };
 
@@ -160,9 +162,34 @@
                         ]
                     else
                         [ ];
-            in
-            {
-                devShells.default = pkgs.mkShell {
+                # Android emulator for testing the real Obsidian mobile app
+                # (`nix develop .#android`). Kept out of the default shell
+                # because the SDK and system image are several GB.
+                androidSupported = system == "x86_64-linux";
+                androidSdk =
+                    (pkgs.androidenv.composeAndroidPackages {
+                        platformVersions = [ "34" ];
+                        buildToolsVersions = [ "34.0.0" ];
+                        includeEmulator = true;
+                        includeSystemImages = true;
+                        systemImageTypes = [ "google_apis" ];
+                        abiVersions = [ "x86_64" ];
+                    }).androidsdk;
+                androidHome = "${androidSdk}/libexec/android-sdk";
+                # Creates the `obsidian_test` AVD that wdio.android.conf.mts boots.
+                androidAvdSetup = pkgs.writeShellScriptBin "android-avd-setup" ''
+                    set -euo pipefail
+                    echo no | ${androidSdk}/bin/avdmanager create avd \
+                        --force --name obsidian_test --device pixel_6 \
+                        --package "system-images;android-34;google_apis;x86_64"
+                    avd="''${ANDROID_AVD_HOME:-$HOME/.android/avd}/obsidian_test.avd"
+                    # Obsidian's WebView runs out of memory with the default RAM.
+                    sed -i '/^hw.ramSize/d; /^vm.heapSize/d' "$avd/config.ini"
+                    printf 'hw.ramSize=4096\nvm.heapSize=576\n' >> "$avd/config.ini"
+                    echo "Created AVD obsidian_test in $avd"
+                '';
+
+                defaultShell = {
                     buildInputs =
                         with pkgs;
                         [
@@ -175,18 +202,64 @@
 
                     NIX_LD_LIBRARY_PATH = nix-ld-libraries;
                     NIX_LD = pkgs.lib.fileContents "${pkgs.stdenv.cc}/nix-support/dynamic-linker";
-
-                    shellHook = ''
-                        echo "wayback-themes development environment loaded"
-                        echo "Node.js version: $(node --version)"
-                        echo "NPM version: $(npm --version)"
-                        echo ""
-                        echo "Run 'npm install' to install dependencies"
-                        echo "Run 'npm run build' to build the plugin"
-                        echo "Run 'npm test' to run unit tests"
-                        echo "Run 'npm run test:e2e' to run E2E tests"
-                        echo "Run 'e2e-headless [command]' to run them on a private display"
-                    '';
+                };
+            in
+            {
+                devShells = pkgs.lib.optionalAttrs androidSupported {
+                    android = pkgs.mkShell (
+                        defaultShell
+                        // {
+                            buildInputs = defaultShell.buildInputs ++ [
+                                androidSdk
+                                androidAvdSetup
+                                pkgs.jdk17
+                            ];
+                            JAVA_HOME = "${pkgs.jdk17}";
+                            # Appium finds build-tools with glob('*/'), which skips the
+                            # symlinked directories the Nix SDK is made of. Expose the SDK
+                            # through .android-sdk/ with build-tools as real directories.
+                            shellHook = ''
+                                sdk="$PWD/.android-sdk"
+                                if [ "$(readlink "$sdk/.source" 2>/dev/null)" != "${androidHome}" ]; then
+                                    rm -rf "$sdk"
+                                    mkdir -p "$sdk/build-tools"
+                                    for entry in ${androidHome}/*; do
+                                        name=$(basename "$entry")
+                                        [ "$name" = build-tools ] || ln -s "$entry" "$sdk/$name"
+                                    done
+                                    for tools in ${androidHome}/build-tools/*; do
+                                        version=$(basename "$tools")
+                                        mkdir "$sdk/build-tools/$version"
+                                        ln -s "$(readlink -f "$tools")"/* "$sdk/build-tools/$version/"
+                                    done
+                                    ln -s ${androidHome} "$sdk/.source"
+                                fi
+                                export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+                                echo "wayback-themes Android test environment loaded"
+                                echo "Run 'android-avd-setup' once to create the obsidian_test emulator"
+                                echo "Run 'npm run test:e2e:android' to test the real Obsidian Android app"
+                            '';
+                        }
+                    );
+                }
+                // {
+                    default = pkgs.mkShell (
+                        defaultShell
+                        // {
+                            shellHook = ''
+                                echo "wayback-themes development environment loaded"
+                                echo "Node.js version: $(node --version)"
+                                echo "NPM version: $(npm --version)"
+                                echo ""
+                                echo "Run 'npm install' to install dependencies"
+                                echo "Run 'npm run build' to build the plugin"
+                                echo "Run 'npm test' to run unit tests"
+                                echo "Run 'npm run test:e2e' to run E2E tests"
+                                echo "Run 'e2e-headless [command]' to run them on a private display"
+                                echo "Run 'nix develop .#android' for the Android emulator tests"
+                            '';
+                        }
+                    );
                 };
             }
         );

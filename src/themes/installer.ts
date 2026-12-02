@@ -1,7 +1,7 @@
 import { normalizePath } from 'obsidian';
 import type { ArchiveClient } from '../archive/client';
 import type { ArchiveTheme, ArchiveVersion } from '../archive/types';
-import type { ThemeHost } from './theme-host';
+import type { InstalledManifest, ThemeHost } from './theme-host';
 import { compareVersions, isReleaseVersion } from './version';
 
 /** The filesystem operations the installer needs (a subset of `DataAdapter`). */
@@ -23,18 +23,57 @@ export interface InstallRecord {
 	installedAt: string;
 }
 
+export type InstallRecords = Readonly<Record<string, InstallRecord>>;
+
+/** Turns a theme name into a folder name that is valid on every platform. */
+export function sanitizeFolderName(name: string): string {
+	return (
+		name
+			// eslint-disable-next-line no-control-regex -- strip control characters
+			.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+			.replace(/[. ]+$/, '')
+			.trim()
+	);
+}
+
 /**
  * The folder a theme is installed into, under `<configDir>/themes`. Obsidian's
  * own theme browser uses the theme's community-list name, so installing here
  * replaces (and is replaced by) the official install.
  */
 export function themeFolderName(theme: ArchiveTheme): string {
-	const cleaned = theme.name
-		// eslint-disable-next-line no-control-regex -- strip control characters
-		.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
-		.replace(/[. ]+$/, '')
-		.trim();
-	return cleaned || theme.id;
+	return sanitizeFolderName(theme.name) || theme.id;
+}
+
+/**
+ * Folders the theme may already be installed in: its current name first,
+ * then the names it had before (Obsidian keeps the folder name from when the
+ * theme was installed, even after the theme is renamed).
+ */
+export function candidateFolders(theme: ArchiveTheme): string[] {
+	const folders = [
+		themeFolderName(theme),
+		...theme.formerNames.map(sanitizeFolderName),
+	];
+	return [...new Set(folders.filter(Boolean))];
+}
+
+/**
+ * The theme a folder belongs to according to the plugin's records, or
+ * undefined when unknown. A record only counts while the installed manifest
+ * still has the version the plugin wrote; otherwise the theme was replaced
+ * outside the plugin since.
+ */
+export function recordedOwner(
+	folder: string,
+	manifest: InstalledManifest | undefined,
+	records: InstallRecords,
+): InstallRecord | undefined {
+	const record = records[folder];
+	if (!record || !manifest || record.manifestVersion !== manifest.version) {
+		return undefined;
+	}
+	return record;
 }
 
 /** Placeholder version for snapshots that predate versioned releases. */
@@ -85,13 +124,14 @@ export class ThemeInstaller {
 		private readonly now: () => Date = () => new Date(),
 	) {}
 
+	/** Installs a version into `folder`, replacing what's there. */
 	async install(
 		theme: ArchiveTheme,
 		version: ArchiveVersion,
-	): Promise<{ folder: string; record: InstallRecord }> {
+		folder: string,
+	): Promise<InstallRecord> {
 		// Download (and verify) everything before touching the vault.
 		const files = await this.client.fetchVersion(theme, version);
-		const folder = themeFolderName(theme);
 		const root = normalizePath(this.host.themesFolder());
 		const dir = normalizePath(`${root}/${folder}`);
 		if (!(await this.adapter.exists(root))) await this.adapter.mkdir(root);
@@ -111,13 +151,10 @@ export class ThemeInstaller {
 		);
 		await this.host.refresh();
 		return {
-			folder,
-			record: {
-				themeId: theme.id,
-				version: version.version,
-				manifestVersion: String(manifest.version),
-				installedAt: this.now().toISOString(),
-			},
+			themeId: theme.id,
+			version: version.version,
+			manifestVersion: String(manifest.version),
+			installedAt: this.now().toISOString(),
 		};
 	}
 }
@@ -132,33 +169,56 @@ export interface InstalledState {
 	active: boolean;
 }
 
+/**
+ * Finds the theme's install, if any: the first candidate folder that is
+ * installed and not recorded as belonging to a different theme (two archived
+ * themes can share a name).
+ */
 export function installedState(
 	theme: ArchiveTheme,
 	host: ThemeHost,
-	records: Readonly<Record<string, InstallRecord>>,
+	records: InstallRecords,
 ): InstalledState | null {
-	const folder = themeFolderName(theme);
-	const manifest = host.installedThemes()[folder];
-	if (!manifest) return null;
-	const state: InstalledState = {
-		folder,
-		active: host.activeTheme() === folder,
-	};
-	if (manifest.version) state.manifestVersion = manifest.version;
-	const record = records[folder];
-	if (
-		record &&
-		record.themeId === theme.id &&
-		record.manifestVersion === manifest.version
-	) {
-		// Installed by this plugin and not updated since.
-		state.version = record.version;
-	} else if (
-		manifest.version &&
-		theme.versions.some((v) => v.version === manifest.version)
-	) {
-		// Installed elsewhere (e.g. Obsidian's theme browser).
-		state.version = manifest.version;
+	const installed = host.installedThemes();
+	for (const folder of candidateFolders(theme)) {
+		const manifest = installed[folder];
+		if (!manifest) continue;
+		const owner = recordedOwner(folder, manifest, records);
+		if (owner && owner.themeId !== theme.id) continue;
+
+		const state: InstalledState = {
+			folder,
+			active: host.activeTheme() === folder,
+		};
+		if (manifest.version) state.manifestVersion = manifest.version;
+		if (owner) {
+			// Installed by this plugin and not changed since.
+			state.version = owner.version;
+		} else if (
+			manifest.version &&
+			theme.versions.some((v) => v.version === manifest.version)
+		) {
+			// Installed elsewhere (e.g. Obsidian's theme browser).
+			state.version = manifest.version;
+		}
+		return state;
 	}
-	return state;
+	return null;
+}
+
+/** Where installing the theme writes to: its existing install, or its current name. */
+export function installTarget(
+	theme: ArchiveTheme,
+	host: ThemeHost,
+	records: InstallRecords,
+): { folder: string; replacesThemeId?: string } {
+	const state = installedState(theme, host, records);
+	if (state) return { folder: state.folder };
+	const folder = themeFolderName(theme);
+	const owner = recordedOwner(
+		folder,
+		host.installedThemes()[folder],
+		records,
+	);
+	return owner ? { folder, replacesThemeId: owner.themeId } : { folder };
 }

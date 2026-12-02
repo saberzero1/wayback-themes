@@ -6,6 +6,10 @@
 	"description": "Browse and install any archived version of any community theme, including themes that are no longer listed.",
 	"author": "saberzero1",
 	"authorUrl": "https://github.com/saberzero1",
-	"fundingUrl": "https://github.com/sponsors/saberzero1",
+	"fundingUrl": {
+		"Buy Me a Coffee": "https://buymeacoffee.com/saberzero1",
+		"GitHub Sponsor": "https://github.com/sponsors/saberzero1",
+		"Ko-Fi": "https://ko-fi.com/saberzero1"
+	},
 	"isDesktopOnly": false
 }

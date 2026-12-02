@@ -25,3 +25,6 @@ test-vault/.obsidian/appearance.json
 # OS
 .DS_Store
 .direnv/
+
+# Android test SDK view (nix develop .#android)
+.android-sdk/

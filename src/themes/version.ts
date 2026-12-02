@@ -67,3 +67,8 @@ export function lastUpdated(theme: ArchiveTheme): string {
 	}
 	return latest;
 }
+
+/** Whether using the version makes Obsidian load files from other sites. */
+export function loadsRemoteResources(version: ArchiveVersion): boolean {
+	return (version.remoteHosts?.length ?? 0) > 0;
+}

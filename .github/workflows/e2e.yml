@@ -14,8 +14,18 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # The oldest supported Obsidian (manifest minAppVersion) and the newest.
-                obsidian: ['1.5.3', 'latest']
+                include:
+                    # The oldest supported Obsidian (manifest minAppVersion) and the newest.
+                    - { name: desktop, obsidian: '1.5.3', script: 'test:e2e' }
+                    - { name: desktop, obsidian: 'latest', script: 'test:e2e' }
+                    # The mobile UI at phone size (emulated in the desktop app).
+                    - {
+                          name: mobile,
+                          obsidian: 'latest',
+                          script: 'test:e2e:mobile',
+                      }
+
+        name: ${{ matrix.name }} (Obsidian ${{ matrix.obsidian }})
 
         steps:
             - uses: actions/checkout@v6
@@ -48,4 +58,4 @@ jobs:
             - name: Run E2E tests
               env:
                   OBSIDIAN_VERSION: ${{ matrix.obsidian }}
-              run: npm run test:e2e
+              run: npm run ${{ matrix.script }}

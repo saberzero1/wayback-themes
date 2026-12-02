@@ -28,7 +28,14 @@ export function renderThemeCard(
 		cls: 'wbt-card-meta',
 		text: `${count} archived ${count === 1 ? 'version' : 'versions'}`,
 	});
-	renderBadges(body, themeBadges(theme, controller.stateOf(theme)));
+	renderBadges(
+		body,
+		themeBadges(
+			theme,
+			controller.stateOf(theme),
+			controller.versionsOf(theme)[0],
+		),
+	);
 
 	card.addEventListener('click', () => onSelect(theme));
 	card.addEventListener('keydown', (event) => {

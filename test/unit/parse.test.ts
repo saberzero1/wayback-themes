@@ -81,4 +81,58 @@ describe('parseIndex', () => {
 		});
 		expect(minimal?.versions[0]?.hasManifest).toBe(false);
 	});
+
+	it('keeps former names, newest first, except names other themes use now', () => {
+		const index = parseIndex(fixture());
+		expect(index.byId.get('aurora')?.formerNames).toEqual([
+			'Northern Lights',
+		]);
+		// "Old Paper" is another theme's current name.
+		expect(index.byId.get('future-glass')?.formerNames).toEqual([]);
+		expect(index.byId.get('rose-pine')?.formerNames).toEqual([]);
+		const renamed = parseIndex({
+			schema: 1,
+			themes: {
+				x: {
+					name: 'C',
+					names: ['A', 'B', 'A', 'C'],
+					repo: 'a/x',
+					versions: [{ version: '1', css: 'theme.css' }],
+				},
+			},
+		});
+		expect(renamed.themes[0]?.formerNames).toEqual(['A', 'B']);
+	});
+
+	it('reads the hosts a version loads files from', () => {
+		const paper = parseIndex(fixture()).byId.get('old-paper');
+		expect(paper?.versions[0]?.remoteHosts).toEqual([
+			'fonts.googleapis.com',
+			'images.unsplash.com',
+		]);
+		expect(
+			parseIndex(fixture()).byId.get('aurora')?.versions[0]?.remoteHosts,
+		).toBeUndefined();
+		const index = parseIndex({
+			schema: 1,
+			themes: {
+				x: {
+					name: 'X',
+					repo: 'a/x',
+					versions: [
+						{
+							version: '1',
+							css: 'theme.css',
+							remote_hosts: ['B.com', 'a.com', 'b.com', 7],
+						},
+						{ version: '2', css: 'theme.css', remote_hosts: [] },
+					],
+				},
+			},
+		});
+		expect(index.themes[0]?.versions.map((v) => v.remoteHosts)).toEqual([
+			['a.com', 'b.com'],
+			undefined,
+		]);
+	});
 });

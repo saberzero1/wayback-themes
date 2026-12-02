@@ -1,5 +1,6 @@
 import {
 	type App,
+	debounce,
 	DropdownComponent,
 	ExtraButtonComponent,
 	Modal,
@@ -41,6 +42,7 @@ export class ThemeBrowserModal extends Modal {
 	private selected: ArchiveTheme | null = null;
 	private observer: IntersectionObserver | null = null;
 	private listScroll = 0;
+	private closed = false;
 
 	constructor(
 		app: App,
@@ -57,6 +59,7 @@ export class ThemeBrowserModal extends Modal {
 	}
 
 	onClose(): void {
+		this.closed = true;
 		this.observer?.disconnect();
 		this.contentEl.empty();
 	}
@@ -76,9 +79,10 @@ export class ThemeBrowserModal extends Modal {
 				);
 			}
 		} catch (error) {
-			this.renderError(error);
+			if (!this.closed) this.renderError(error);
 			return;
 		}
+		if (this.closed) return;
 		const initial = this.options.themeId
 			? this.index.byId.get(this.options.themeId)
 			: undefined;
@@ -212,9 +216,11 @@ export class ThemeBrowserModal extends Modal {
 			this.observer.observe(sentinel);
 		};
 
+		// Filtering ~1,300 themes on every keystroke is noticeable on mobile.
+		const refillSoon = debounce(fill, 150, true);
 		search.onChange((value) => {
 			this.query.search = value;
-			fill();
+			refillSoon();
 		});
 		this.refill = fill;
 		fill();
@@ -250,29 +256,58 @@ export class ThemeBrowserModal extends Modal {
 		theme: ArchiveTheme,
 		version: ArchiveVersion,
 	): Promise<void> {
+		const reasons: string[] = [];
+		let title = `Install ${theme.name} ${version.version}?`;
+		let confirmText = 'Install';
+		let warning = false;
+
+		const otherId = this.controller.replacedThemeId(theme);
+		if (otherId) {
+			// Two archived themes share this name and folder.
+			const other = this.index?.byId.get(otherId);
+			reasons.push(
+				`A different theme with the same name${other ? ` (by ${other.author})` : ''} is installed and will be replaced.`,
+			);
+			confirmText = 'Replace';
+			warning = true;
+		}
 		const state = this.controller.stateOf(theme);
-		if (!this.controller.isSupported(version)) {
-			const ok = await confirm(this.app, {
-				title: 'Install unsupported version?',
-				message: `${theme.name} ${version.version} requires Obsidian ${version.minAppVersion ?? ''}, and you have ${this.controller.appVersion}. It may not display correctly.`,
-				confirmText: 'Install anyway',
-				warning: true,
-			});
-			if (!ok) return;
-		} else if (
+		if (
 			state &&
 			state.version !== version.version &&
 			this.controller.settings.confirmReplace
 		) {
 			const current =
 				state.version ?? state.manifestVersion ?? 'another version';
+			title = `Replace ${theme.name}?`;
+			reasons.push(
+				`Version ${current} is installed. Installing ${version.version} replaces it.`,
+			);
+			confirmText = 'Replace';
+		}
+		if (version.remoteHosts?.length) {
+			reasons.push(
+				`This version loads files from ${version.remoteHosts.join(', ')}. While it's active, Obsidian sends requests to ${version.remoteHosts.length === 1 ? 'that site' : 'those sites'}, which can see your IP address.`,
+			);
+		}
+		if (!this.controller.isSupported(version)) {
+			title = 'Install unsupported version?';
+			reasons.push(
+				`${theme.name} ${version.version} requires Obsidian ${version.minAppVersion ?? ''}, and you have ${this.controller.appVersion}. It may not display correctly.`,
+			);
+			confirmText = 'Install anyway';
+			warning = true;
+		}
+		if (reasons.length > 0) {
 			const ok = await confirm(this.app, {
-				title: `Replace ${theme.name}?`,
-				message: `Version ${current} is installed. Installing ${version.version} replaces it.`,
-				confirmText: 'Replace',
+				title,
+				message: reasons.join(' '),
+				confirmText,
+				warning,
 			});
 			if (!ok) return;
 		}
+
 		try {
 			const installed = await this.controller.install(theme, version);
 			new Notice(
@@ -285,7 +320,7 @@ export class ThemeBrowserModal extends Modal {
 				`Couldn't install ${theme.name} ${version.version}: ${error instanceof Error ? error.message : String(error)}`,
 			);
 		}
-		if (this.selected === theme) this.showDetail(theme);
+		if (!this.closed && this.selected === theme) this.showDetail(theme);
 	}
 
 	private activate(theme: ArchiveTheme): void {
@@ -294,6 +329,6 @@ export class ThemeBrowserModal extends Modal {
 		} catch (error) {
 			new Notice(error instanceof Error ? error.message : String(error));
 		}
-		if (this.selected === theme) this.showDetail(theme);
+		if (!this.closed && this.selected === theme) this.showDetail(theme);
 	}
 }

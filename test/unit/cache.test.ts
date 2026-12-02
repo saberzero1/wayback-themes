@@ -13,7 +13,7 @@ const HOUR = 3_600_000;
 function setup(store = new MemoryStore(), http = fixtureHttp()) {
 	let now = 10 * HOUR;
 	const repo = new IndexRepository(
-		new ArchiveClient(http, FIXTURE_BASE_URL),
+		new ArchiveClient(http, FIXTURE_BASE_URL, null),
 		store,
 		() => now,
 	);

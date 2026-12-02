@@ -13,6 +13,11 @@ export interface ArchiveVersion {
 	hasManifest: boolean;
 	/** `minAppVersion` from the archived manifest, if it had one. */
 	minAppVersion?: string;
+	/**
+	 * Hosts the stylesheet loads files from (fonts, images). Using such a
+	 * version sends requests to them. Absent when it loads nothing remote.
+	 */
+	remoteHosts?: string[];
 	/** Where the archive found this version: `release`, `commit`, ... */
 	source?: string;
 	/** ISO date of the commit or release this version came from. */
@@ -25,6 +30,12 @@ export interface ArchiveTheme {
 	id: string;
 	/** The theme's current name in the community list. */
 	name: string;
+	/**
+	 * Names the theme was listed under before, newest first, excluding names
+	 * another theme currently uses. An older install may be in a folder with
+	 * one of these names.
+	 */
+	formerNames: string[];
 	author: string;
 	/** The theme's latest GitHub repository (`owner/name`). */
 	repo: string;

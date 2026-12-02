@@ -5,6 +5,7 @@ import type { PluginData, WaybackSettings } from './settings';
 import {
 	installedState,
 	type InstalledState,
+	installTarget,
 	type ThemeInstaller,
 } from './themes/installer';
 import type { ThemeHost } from './themes/theme-host';
@@ -30,6 +31,8 @@ export class ThemeController {
 	readonly client: ArchiveClient;
 	readonly appVersion: string;
 	private readonly deps: ControllerDeps;
+	/** Install folders with an install in progress. */
+	private readonly busy = new Set<string>();
 
 	constructor(deps: ControllerDeps) {
 		this.deps = deps;
@@ -79,23 +82,59 @@ export class ThemeController {
 		);
 	}
 
-	/** Installs a version, replacing whatever is in the theme's folder. */
+	/**
+	 * The id of a different theme that installing this one would replace,
+	 * when two themes share a name and the other one is installed.
+	 */
+	replacedThemeId(theme: ArchiveTheme): string | undefined {
+		return installTarget(theme, this.deps.host, this.deps.data.installed)
+			.replacesThemeId;
+	}
+
+	isInstalling(theme: ArchiveTheme): boolean {
+		const { folder } = installTarget(
+			theme,
+			this.deps.host,
+			this.deps.data.installed,
+		);
+		return this.busy.has(folder);
+	}
+
+	/**
+	 * Installs a version into the theme's existing folder (or a new one named
+	 * after it), replacing what's there. Refuses while another install into
+	 * the same folder is still running.
+	 */
 	async install(
 		theme: ArchiveTheme,
 		version: ArchiveVersion,
 	): Promise<InstalledState> {
-		const { folder, record } = await this.deps.installer.install(
+		const { folder } = installTarget(
 			theme,
-			version,
+			this.deps.host,
+			this.deps.data.installed,
 		);
-		this.deps.data.installed[folder] = record;
-		await this.deps.save(this.deps.data);
-		return {
-			folder,
-			version: record.version,
-			manifestVersion: record.manifestVersion,
-			active: this.deps.host.activeTheme() === folder,
-		};
+		if (this.busy.has(folder)) {
+			throw new Error(`${theme.name} is already being installed.`);
+		}
+		this.busy.add(folder);
+		try {
+			const record = await this.deps.installer.install(
+				theme,
+				version,
+				folder,
+			);
+			this.deps.data.installed[folder] = record;
+			await this.deps.save(this.deps.data);
+			return {
+				folder,
+				version: record.version,
+				manifestVersion: record.manifestVersion,
+				active: this.deps.host.activeTheme() === folder,
+			};
+		} finally {
+			this.busy.delete(folder);
+		}
 	}
 
 	/** Makes an installed theme the active theme. */

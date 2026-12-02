@@ -2,9 +2,17 @@ import { sha256Hex } from '../utils/hash';
 import { parseIndex } from './parse';
 import type { ArchiveIndex, ArchiveTheme, ArchiveVersion } from './types';
 
-/** The archive repository, served through GitHub's raw file host. */
+/** The archive repository, served through GitHub's raw file host. Always current. */
 export const ARCHIVE_BASE_URL =
 	'https://raw.githubusercontent.com/saberzero1/obsidian-theme-archive/master/';
+
+/**
+ * The same files through jsDelivr's CDN. Up to 12 hours behind, but cached
+ * for a week by the browser and not subject to GitHub's rate limits. Used for
+ * screenshots, and as a fallback when GitHub fails.
+ */
+export const ARCHIVE_MIRROR_URL =
+	'https://cdn.jsdelivr.net/gh/saberzero1/obsidian-theme-archive@master/';
 
 export const ARCHIVE_REPO_URL =
 	'https://github.com/saberzero1/obsidian-theme-archive';
@@ -43,31 +51,42 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Reads the theme archive over HTTP. */
+function encodePath(...segments: string[]): string {
+	return segments.map(encodeURIComponent).join('/');
+}
+
+/** Reads the theme archive over HTTP, from the primary host or the mirror. */
 export class ArchiveClient {
 	constructor(
 		public http: HttpGet,
 		readonly baseUrl: string = ARCHIVE_BASE_URL,
+		readonly mirrorUrl: string | null = ARCHIVE_MIRROR_URL,
 	) {}
+
+	/** Hosts to try, in order. */
+	private get sources(): string[] {
+		return this.mirrorUrl ? [this.baseUrl, this.mirrorUrl] : [this.baseUrl];
+	}
 
 	indexUrl(): string {
 		return `${this.baseUrl}index.json`;
 	}
 
 	fileUrl(themeId: string, version: string, file: string): string {
-		return `${this.baseUrl}themes/${[themeId, version, file].map(encodeURIComponent).join('/')}`;
+		return `${this.baseUrl}themes/${encodePath(themeId, version, file)}`;
 	}
 
+	/** Screenshots come from the mirror when there is one: they're large and rarely change. */
 	screenshotUrl(theme: ArchiveTheme): string | null {
 		if (!theme.screenshot) return null;
-		return `${this.baseUrl}themes/${encodeURIComponent(theme.id)}/${encodeURIComponent(theme.screenshot)}`;
+		return `${this.mirrorUrl ?? this.baseUrl}themes/${encodePath(theme.id, theme.screenshot)}`;
 	}
 
 	/** Where to view a theme's archived files on GitHub. */
 	browseUrl(theme: ArchiveTheme, version?: string): string {
 		const path = version
-			? `${encodeURIComponent(theme.id)}/${encodeURIComponent(version)}`
-			: encodeURIComponent(theme.id);
+			? encodePath(theme.id, version)
+			: encodePath(theme.id);
 		return `${ARCHIVE_REPO_URL}/tree/master/themes/${path}`;
 	}
 
@@ -80,6 +99,11 @@ export class ArchiveClient {
 				`Couldn't reach the theme archive: ${error instanceof Error ? error.message : String(error)}`,
 			);
 		}
+		if (response.status === 429) {
+			throw new ArchiveError(
+				'The theme archive is limiting requests from your network right now. Try again in a few minutes.',
+			);
+		}
 		if (response.status < 200 || response.status >= 300) {
 			throw new ArchiveError(
 				`The theme archive returned HTTP ${response.status} for ${url}`,
@@ -88,9 +112,31 @@ export class ArchiveClient {
 		return response.arrayBuffer;
 	}
 
+	/**
+	 * Runs `load` against each source in turn until one succeeds. If all
+	 * fail, throws the primary source's error, which is the most relevant.
+	 */
+	private async fromAnySource<T>(
+		load: (base: string) => Promise<T>,
+	): Promise<T> {
+		let firstError: unknown;
+		for (const base of this.sources) {
+			try {
+				return await load(base);
+			} catch (error) {
+				firstError ??= error;
+			}
+		}
+		throw firstError;
+	}
+
 	/** Downloads the raw index text (cached as-is by the plugin). */
 	async fetchIndexText(): Promise<string> {
-		return decoder.decode(await this.get(this.indexUrl()));
+		return this.fromAnySource(async (base) => {
+			const text = decoder.decode(await this.get(`${base}index.json`));
+			JSON.parse(text); // A truncated response should fall through to the mirror.
+			return text;
+		});
 	}
 
 	async fetchIndex(): Promise<ArchiveIndex> {
@@ -100,14 +146,25 @@ export class ArchiveClient {
 	/**
 	 * Downloads a version's stylesheet and manifest and checks them against
 	 * the sha256 hashes in its `archive.json`, so a truncated or corrupted
-	 * download is never installed.
+	 * download is never installed. All files of one attempt come from the
+	 * same source.
 	 */
 	async fetchVersion(
 		theme: ArchiveTheme,
 		version: ArchiveVersion,
 	): Promise<DownloadedVersion> {
+		return this.fromAnySource((base) =>
+			this.fetchVersionFrom(base, theme, version),
+		);
+	}
+
+	private async fetchVersionFrom(
+		base: string,
+		theme: ArchiveTheme,
+		version: ArchiveVersion,
+	): Promise<DownloadedVersion> {
 		const url = (file: string) =>
-			this.fileUrl(theme.id, version.version, file);
+			`${base}themes/${encodePath(theme.id, version.version, file)}`;
 		const [meta, css, manifest] = await Promise.all([
 			this.get(url('archive.json')).then(decodeJson),
 			this.get(url(version.cssFile)),
@@ -115,8 +172,9 @@ export class ArchiveClient {
 		]);
 		const hashes = isObject(meta) && isObject(meta.files) ? meta.files : {};
 		await verify(version.cssFile, css, hashes[version.cssFile]);
-		if (manifest)
+		if (manifest) {
 			await verify('manifest.json', manifest, hashes['manifest.json']);
+		}
 
 		let parsedManifest: Record<string, unknown> | null = null;
 		if (manifest) {

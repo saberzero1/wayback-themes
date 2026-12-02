@@ -49,6 +49,10 @@ function parseVersion(raw: unknown): ArchiveVersion | null {
 	};
 	const minAppVersion = str(raw.min_app_version);
 	if (minAppVersion) parsed.minAppVersion = minAppVersion;
+	const remoteHosts = [
+		...new Set(strings(raw.remote_hosts).map((h) => h.toLowerCase())),
+	].sort();
+	if (remoteHosts.length > 0) parsed.remoteHosts = remoteHosts;
 	const source = str(raw.source);
 	if (source) parsed.source = source;
 	const date = str(raw.date);
@@ -70,6 +74,10 @@ function parseTheme(id: string, raw: unknown): ArchiveTheme | null {
 	const theme: ArchiveTheme = {
 		id,
 		name,
+		// Resolved against the other themes' names in parseIndex().
+		formerNames: strings(raw.names)
+			.filter((n) => n !== name)
+			.reverse(),
 		author: str(raw.author) ?? repo.split('/')[0] ?? '',
 		repo,
 		repos: repos.length > 0 ? repos : [repo],
@@ -108,6 +116,14 @@ export function parseIndex(raw: unknown): ArchiveIndex {
 		if (theme) themes.push(theme);
 	}
 	themes.sort((a, b) => a.name.localeCompare(b.name));
+	// A former name now used by another theme (e.g. a name taken over after
+	// the original was delisted) belongs to that theme, not this one.
+	const currentNames = new Set(themes.map((t) => t.name));
+	for (const theme of themes) {
+		theme.formerNames = [...new Set(theme.formerNames)].filter(
+			(n) => !currentNames.has(n),
+		);
+	}
 	const index: ArchiveIndex = {
 		themes,
 		byId: new Map(themes.map((t) => [t.id, t])),

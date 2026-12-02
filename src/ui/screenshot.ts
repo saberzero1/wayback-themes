@@ -24,7 +24,12 @@ export function renderScreenshot(
 		return;
 	}
 	const img = frame.createEl('img', {
-		attr: { alt: theme.name, loading: 'lazy', decoding: 'async' },
+		attr: {
+			alt: theme.name,
+			loading: 'lazy',
+			decoding: 'async',
+			referrerpolicy: 'no-referrer',
+		},
 	});
 	img.addEventListener('error', placeholder, { once: true });
 	img.src = url;

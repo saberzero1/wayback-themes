@@ -3,6 +3,8 @@ import type { ArchiveTheme, ArchiveVersion } from '../archive/types';
 import type { ThemeController } from '../controller';
 import {
 	formatDate,
+	remoteBadge,
+	remoteHostsText,
 	renderBadges,
 	SOURCE_LABELS,
 	STATUS_LABELS,
@@ -92,10 +94,14 @@ export function renderThemeDetail(
 		setIcon(icon, state.active ? 'check-circle' : 'download');
 		const label =
 			state.version ?? state.manifestVersion ?? 'unknown version';
+		const where =
+			state.folder === theme.name
+				? ''
+				: ` in the "${state.folder}" folder`;
 		installed.createSpan({
 			text: state.active
-				? `Version ${label} is installed and active.`
-				: `Version ${label} is installed.`,
+				? `Version ${label} is installed${where} and active.`
+				: `Version ${label} is installed${where}.`,
 		});
 		if (!state.active) {
 			new ButtonComponent(installed)
@@ -134,6 +140,15 @@ function renderVersions(
 		});
 	}
 
+	if (versions.length === 0) {
+		root.createDiv({
+			cls: 'wbt-empty',
+			text: 'No archived version of this theme supports your version of Obsidian.',
+		});
+		return;
+	}
+
+	const busy = controller.isInstalling(theme);
 	const table = root.createEl('table', { cls: 'wbt-versions' });
 	const head = table.createEl('thead').createEl('tr');
 	for (const label of ['Version', 'Date', 'Requires', 'Source', '']) {
@@ -156,6 +171,33 @@ function renderVersions(
 				text: 'Installed',
 			});
 		}
+		const remote = remoteBadge(version);
+		if (remote) {
+			row.addClass('wbt-remote');
+			name.createSpan({
+				cls: ['wbt-badge', remote.cls],
+				text: remote.text,
+				attr: {
+					title: remoteHostsText(version),
+					'aria-label': remoteHostsText(version),
+				},
+			});
+		}
+		// Shown instead of the date and requirement columns on narrow screens.
+		const meta = name.createDiv({ cls: 'wbt-version-meta' });
+		meta.createSpan({ text: formatDate(version.date) });
+		if (version.minAppVersion) {
+			meta.createSpan({
+				cls: supported ? undefined : 'wbt-warning-text',
+				text: ` · Requires ${version.minAppVersion}`,
+			});
+		}
+		if (remote) {
+			meta.createDiv({
+				cls: 'wbt-remote-hosts',
+				text: remoteHostsText(version),
+			});
+		}
 		row.createEl('td', { text: formatDate(version.date) });
 		const requires = row.createEl('td', {
 			text: version.minAppVersion ?? '—',
@@ -173,18 +215,25 @@ function renderVersions(
 				: '—',
 		});
 		const action = row.createEl('td', { cls: 'wbt-version-action' });
+		const label =
+			version.version === installedVersion ? 'Reinstall' : 'Install';
 		const button = new ButtonComponent(action)
-			.setButtonText(
-				version.version === installedVersion ? 'Reinstall' : 'Install',
-			)
+			.setButtonText(busy ? 'Installing…' : label)
+			.setDisabled(busy)
 			.setClass('wbt-install');
 		button.onClick(async () => {
-			button.setDisabled(true).setButtonText('Installing…');
+			// One install at a time: lock every row until this one is done.
+			const buttons = Array.from(
+				table.querySelectorAll<HTMLButtonElement>('button.wbt-install'),
+			);
+			for (const b of buttons) b.disabled = true;
+			button.setButtonText('Installing…');
 			try {
 				await actions.install(version);
 			} finally {
-				// The view is usually re-rendered by then; this covers a cancel.
-				button.setDisabled(false).setButtonText('Install');
+				// The view is re-rendered after an install; this covers a cancel.
+				for (const b of buttons) b.disabled = false;
+				button.setButtonText(label);
 			}
 		});
 	}

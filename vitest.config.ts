@@ -22,7 +22,7 @@ export default defineConfig({
 			// improves so it can never silently drop.
 			thresholds: {
 				statements: 99,
-				branches: 93,
+				branches: 95,
 				functions: 100,
 				lines: 100,
 			},

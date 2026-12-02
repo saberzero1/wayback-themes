@@ -5,13 +5,16 @@ import { ThemeController } from '../../src/controller';
 import { normalizeData, type PluginData } from '../../src/settings';
 import { ThemeInstaller } from '../../src/themes/installer';
 import { FakeThemeHost, MemoryAdapter, MemoryStore } from '../helpers/fakes';
-import { FIXTURE_BASE_URL, fixtureHttp } from '../helpers/fixture-archive';
+import {
+	FIXTURE_BASE_URL,
+	fixtureHttp,
+	readFixtureFiles,
+} from '../helpers/fixture-archive';
 
-function setup() {
+function setup(http = fixtureHttp()) {
 	const adapter = new MemoryAdapter();
 	const host = new FakeThemeHost(adapter);
-	const http = fixtureHttp();
-	const client = new ArchiveClient(http, FIXTURE_BASE_URL);
+	const client = new ArchiveClient(http, FIXTURE_BASE_URL, null);
 	const saved: PluginData[] = [];
 	const controller = new ThemeController({
 		client,
@@ -77,5 +80,74 @@ describe('ThemeController', () => {
 		controller.activate(aurora);
 		expect(host.active).toBe('Aurora');
 		expect(controller.stateOf(aurora)?.active).toBe(true);
+	});
+
+	it('refuses a second install into the same folder while one is running', async () => {
+		const { controller } = setup();
+		const aurora = (await controller.loadIndex()).index.byId.get('aurora')!;
+		const first = controller.install(aurora, aurora.versions[1]!);
+		expect(controller.isInstalling(aurora)).toBe(true);
+		await expect(
+			controller.install(aurora, aurora.versions[2]!),
+		).rejects.toThrow(/already being installed/);
+		await expect(first).resolves.toMatchObject({ version: '1.0.0' });
+		expect(controller.isInstalling(aurora)).toBe(false);
+		// The lock is released after a failure too.
+		await expect(
+			controller.install(aurora, aurora.versions[2]!),
+		).resolves.toMatchObject({
+			version: '2.0.0',
+		});
+	});
+
+	it('releases the lock when an install fails', async () => {
+		const { controller, http } = setup();
+		const aurora = (await controller.loadIndex()).index.byId.get('aurora')!;
+		await expect(
+			controller.install(aurora, {
+				version: '9.9.9',
+				cssFile: 'theme.css',
+				hasManifest: false,
+			}),
+		).rejects.toThrow(/404/);
+		expect(controller.isInstalling(aurora)).toBe(false);
+		expect(http.requests.length).toBeGreaterThan(1);
+	});
+
+	it('replaces an install under a former name in place', async () => {
+		const { controller, host } = setup();
+		const aurora = (await controller.loadIndex()).index.byId.get('aurora')!;
+		host.themes['Northern Lights'] = { version: '1.0.0' };
+		expect(controller.stateOf(aurora)).toMatchObject({
+			folder: 'Northern Lights',
+			version: '1.0.0',
+		});
+		const state = await controller.install(aurora, aurora.versions[2]!);
+		expect(state.folder).toBe('Northern Lights');
+		expect(host.themes.Aurora).toBeUndefined();
+		expect(host.themes['Northern Lights']?.version).toBe('2.0.0');
+	});
+
+	it('reports when installing would replace a different theme with the same name', async () => {
+		// Serve aurora's 2.0.0 files as the twin's.
+		const twinFiles = Object.fromEntries(
+			[...readFixtureFiles()]
+				.filter(([path]) => path.startsWith('themes/aurora/2.0.0/'))
+				.map(([path, bytes]) => [
+					path.replace('aurora/', 'aurora-twin/'),
+					bytes,
+				]),
+		);
+		const { controller } = setup(fixtureHttp(twinFiles));
+		const { index } = await controller.loadIndex();
+		const aurora = index.byId.get('aurora')!;
+		const twin = { ...aurora, id: 'aurora-twin', formerNames: [] };
+		await controller.install(aurora, aurora.versions[1]!);
+		expect(controller.stateOf(twin)).toBeNull();
+		expect(controller.replacedThemeId(twin)).toBe('aurora');
+		expect(controller.replacedThemeId(aurora)).toBeUndefined();
+		await controller.install(twin, twin.versions[2]!);
+		expect(controller.stateOf(twin)?.version).toBe('2.0.0');
+		expect(controller.stateOf(aurora)).toBeNull();
 	});
 });

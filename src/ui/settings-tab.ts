@@ -1,12 +1,55 @@
-import { type App, type Plugin, PluginSettingTab, Setting } from 'obsidian';
+import {
+	type App,
+	type Plugin,
+	PluginSettingTab,
+	Setting,
+	type SettingDefinitionItem,
+} from 'obsidian';
 import { ARCHIVE_REPO_URL } from '../archive/client';
 import type { ThemeController } from '../controller';
-import { CACHE_HOURS_MAX, CACHE_HOURS_MIN, clampCacheHours } from '../settings';
+import {
+	CACHE_HOURS_MAX,
+	CACHE_HOURS_MIN,
+	clampCacheHours,
+	type WaybackSettings,
+} from '../settings';
 import { formatDate } from './format';
 
-// The declarative settings API (getSettingDefinitions) needs Obsidian 1.13;
-// minAppVersion is older, so this tab still builds its UI in display(). The
-// two lint warnings this causes are expected.
+type ToggleKey = 'showUnsupported' | 'showScreenshots' | 'confirmReplace';
+
+/** The toggles, shared by the declarative and the imperative tab. */
+const TOGGLES: { key: ToggleKey; name: string; desc: string }[] = [
+	{
+		key: 'showUnsupported',
+		name: 'Show unsupported versions',
+		desc: 'Also offer versions whose manifest requires a newer version of Obsidian than this one. Theme requirements are often stricter than needed, but such versions may not display correctly. Their requirement is lowered to your Obsidian version when installed.',
+	},
+	{
+		key: 'showScreenshots',
+		name: 'Show screenshots',
+		desc: 'Load theme screenshots from the archive. Turn off to save data.',
+	},
+	{
+		key: 'confirmReplace',
+		name: 'Confirm before replacing',
+		desc: 'Ask before replacing an installed theme with another version.',
+	},
+];
+
+const BROWSER = {
+	name: 'Theme browser',
+	desc: 'Browse every archived version of every community theme.',
+};
+const REFRESH = {
+	name: 'Refresh interval',
+	desc: `Hours before the list of archived themes is downloaded again (${CACHE_HOURS_MIN} to ${CACHE_HOURS_MAX}).`,
+};
+
+/**
+ * The settings tab. Obsidian 1.13+ renders it from getSettingDefinitions()
+ * (which also makes it searchable); older versions call display(). Both are
+ * built from the same pieces above and below.
+ */
 export class WaybackSettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
@@ -17,102 +60,129 @@ export class WaybackSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return [
+			{ ...BROWSER, render: (setting) => this.browserButton(setting) },
+			...TOGGLES.map(({ key, name, desc }) => ({
+				name,
+				desc,
+				control: { type: 'toggle' as const, key },
+			})),
+			{
+				type: 'group',
+				heading: 'Archive',
+				items: [
+					{
+						...REFRESH,
+						control: {
+							type: 'number',
+							key: 'cacheHours',
+							min: CACHE_HOURS_MIN,
+							max: CACHE_HOURS_MAX,
+							step: 1,
+						},
+					},
+					{
+						name: 'Source',
+						render: (setting) => this.sourceInfo(setting),
+					},
+				],
+			},
+		];
+	}
+
+	getControlValue(key: string): unknown {
+		return this.controller.settings[key as keyof WaybackSettings];
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		if (key === 'cacheHours') {
+			await this.controller.updateSettings({
+				cacheHours: clampCacheHours(Number(value)),
+			});
+		} else if (TOGGLES.some((t) => t.key === key)) {
+			await this.controller.updateSettings({ [key]: value === true });
+		}
+	}
+
+	/** The pre-1.13 fallback; not called when getSettingDefinitions() is used. */
 	display(): void {
 		const { containerEl } = this;
 		const settings = this.controller.settings;
 		containerEl.empty();
 
-		new Setting(containerEl)
-			.setName('Theme browser')
-			.setDesc('Browse every archived version of every community theme.')
-			.addButton((button) =>
-				button
-					.setButtonText('Open')
-					.setCta()
-					.onClick(() => this.openBrowser()),
-			);
-
-		new Setting(containerEl)
-			.setName('Show unsupported versions')
-			.setDesc(
-				'Also offer versions whose manifest requires a newer version of Obsidian than this one. Theme requirements are often stricter than needed, but such versions may not display correctly. Their requirement is lowered to your Obsidian version when installed.',
-			)
-			.addToggle((toggle) =>
-				toggle.setValue(settings.showUnsupported).onChange((value) =>
-					this.controller.updateSettings({
-						showUnsupported: value,
-					}),
-				),
-			);
-
-		new Setting(containerEl)
-			.setName('Show screenshots')
-			.setDesc(
-				'Load theme screenshots from the archive. Turn off to save data.',
-			)
-			.addToggle((toggle) =>
-				toggle.setValue(settings.showScreenshots).onChange((value) =>
-					this.controller.updateSettings({
-						showScreenshots: value,
-					}),
-				),
-			);
-
-		new Setting(containerEl)
-			.setName('Confirm before replacing')
-			.setDesc(
-				'Ask before replacing an installed theme with another version.',
-			)
-			.addToggle((toggle) =>
-				toggle.setValue(settings.confirmReplace).onChange((value) =>
-					this.controller.updateSettings({
-						confirmReplace: value,
-					}),
-				),
-			);
+		this.browserButton(
+			new Setting(containerEl)
+				.setName(BROWSER.name)
+				.setDesc(BROWSER.desc),
+		);
+		for (const { key, name, desc } of TOGGLES) {
+			new Setting(containerEl)
+				.setName(name)
+				.setDesc(desc)
+				.addToggle((toggle) =>
+					toggle
+						.setValue(settings[key])
+						.onChange((value) => this.setControlValue(key, value)),
+				);
+		}
 
 		new Setting(containerEl).setName('Archive').setHeading();
-
-		const cached = this.controller.cachedIndex();
-		const indexSetting = new Setting(containerEl)
-			.setName('Refresh interval')
-			.setDesc(
-				`Hours before the list of archived themes is downloaded again (${CACHE_HOURS_MIN} to ${CACHE_HOURS_MAX}).`,
-			)
+		new Setting(containerEl)
+			.setName(REFRESH.name)
+			.setDesc(REFRESH.desc)
 			.addText((text) => {
 				text.inputEl.type = 'number';
 				text.inputEl.min = String(CACHE_HOURS_MIN);
 				text.inputEl.max = String(CACHE_HOURS_MAX);
 				text.setValue(String(settings.cacheHours)).onChange((value) =>
-					this.controller.updateSettings({
-						cacheHours: clampCacheHours(Number(value)),
-					}),
+					this.setControlValue('cacheHours', value),
 				);
 			});
-		indexSetting.addExtraButton((button) =>
+		this.sourceInfo(new Setting(containerEl).setName('Source'));
+	}
+
+	private browserButton(setting: Setting): void {
+		setting.addButton((button) =>
+			button
+				.setButtonText('Open')
+				.setCta()
+				.onClick(() => this.openBrowser()),
+		);
+	}
+
+	/** Where themes come from, when the list was downloaded, and a refresh button. */
+	private sourceInfo(setting: Setting): void {
+		const describe = () => {
+			setting.descEl.empty();
+			setting.descEl.appendText('Themes are downloaded from the ');
+			setting.descEl.createEl('a', {
+				text: 'Obsidian theme archive',
+				href: ARCHIVE_REPO_URL,
+			});
+			const cached = this.controller.cachedIndex();
+			setting.descEl.appendText(
+				cached
+					? ` on GitHub. The list was last downloaded on ${formatDate(new Date(cached.fetchedAt).toISOString())}.`
+					: ' on GitHub.',
+			);
+		};
+		describe();
+		setting.addExtraButton((button) =>
 			button
 				.setIcon('refresh-cw')
-				.setTooltip('Refresh now')
+				.setTooltip('Refresh the list now')
 				.onClick(async () => {
 					button.setDisabled(true);
 					try {
 						await this.controller.loadIndex(true);
+					} catch {
+						// The description keeps showing the last successful download.
 					} finally {
-						this.display();
+						button.setDisabled(false);
+						describe();
 					}
 				}),
-		);
-
-		const source = new Setting(containerEl).setName('Source');
-		source.descEl.appendText('Themes are downloaded from the ');
-		source.descEl.createEl('a', {
-			text: 'Obsidian theme archive',
-			href: ARCHIVE_REPO_URL,
-		});
-		source.descEl.appendText(
-			cached
-				? ` on GitHub. The list was last downloaded on ${formatDate(new Date(cached.fetchedAt).toISOString())}.`
-				: ' on GitHub.',
 		);
 	}
 }

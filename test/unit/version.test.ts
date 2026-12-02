@@ -5,6 +5,7 @@ import {
 	isReleaseVersion,
 	isVersionSupported,
 	lastUpdated,
+	loadsRemoteResources,
 	latestSupportedVersion,
 	parseSemver,
 	visibleVersions,
@@ -25,6 +26,7 @@ const v = (
 const theme = (versions: ArchiveVersion[]): ArchiveTheme => ({
 	id: 't',
 	name: 'T',
+	formerNames: [],
 	author: 'a',
 	repo: 'a/t',
 	repos: ['a/t'],
@@ -110,5 +112,17 @@ describe('lastUpdated', () => {
 		]);
 		expect(lastUpdated(t)).toBe('2022-01-01');
 		expect(lastUpdated(theme([v('1')]))).toBe('');
+	});
+});
+
+describe('loadsRemoteResources', () => {
+	it('is true only when the version lists remote hosts', () => {
+		expect(
+			loadsRemoteResources({ ...v('1'), remoteHosts: ['a.com'] }),
+		).toBe(true);
+		expect(loadsRemoteResources({ ...v('1'), remoteHosts: [] })).toBe(
+			false,
+		);
+		expect(loadsRemoteResources(v('1'))).toBe(false);
 	});
 });

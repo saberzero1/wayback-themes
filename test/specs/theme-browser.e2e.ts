@@ -1,12 +1,22 @@
 import { browser, expect } from '@wdio/globals';
 import {
 	activeTheme,
+	screenshot,
 	closeModals,
 	openBrowser,
 	readConfigFile,
 	setPluginSettings,
 	stubArchive,
+	confirmDialog,
 } from './helpers';
+
+async function platform(): Promise<string> {
+	return browser.executeObsidian(({ app }) =>
+		(app as unknown as { isMobile: boolean }).isMobile
+			? 'mobile'
+			: 'desktop',
+	);
+}
 
 async function cardIds(): Promise<string[]> {
 	return browser.execute(() =>
@@ -33,14 +43,6 @@ async function versionRows(): Promise<string[]> {
 
 async function clickInstall(version: string): Promise<void> {
 	await browser.$(`tr[data-version="${version}"] .wbt-install`).click();
-}
-
-async function confirmDialog(buttonText: string): Promise<void> {
-	const button = browser.$(
-		`//div[contains(@class,"modal-container")]//button[normalize-space()="${buttonText}"]`,
-	);
-	await button.waitForClickable();
-	await button.click();
 }
 
 async function installedManifest(): Promise<Record<string, unknown>> {
@@ -78,6 +80,7 @@ describe('Theme browser', function () {
 			),
 		).toHaveText('A');
 
+		await screenshot(`${await platform()}-list`);
 		await browser.$('.wbt-search').setValue('rose');
 		await browser.waitUntil(async () => (await cardIds()).length === 1);
 		expect(await cardIds()).toEqual(['rose-pine']);
@@ -91,6 +94,7 @@ describe('Theme browser', function () {
 			'1.0.0',
 			'legacy-20210101',
 		]);
+		await screenshot(`${await platform()}-detail`);
 		await expect(browser.$('.wbt-note')).toHaveText(
 			expect.stringContaining('1 version requires a newer version'),
 		);

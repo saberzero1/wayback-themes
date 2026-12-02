@@ -9,6 +9,7 @@ export const FIXTURE_DIR = fileURLToPath(
 );
 
 export const FIXTURE_BASE_URL = 'https://archive.test/';
+export const FIXTURE_MIRROR_URL = 'https://mirror.test/';
 
 /** Every fixture file by its path relative to the archive root. */
 export function readFixtureFiles(dir = FIXTURE_DIR): Map<string, Uint8Array> {
@@ -39,20 +40,31 @@ export function fixtureText(path: string): string {
 	return readFileSync(join(FIXTURE_DIR, path), 'utf8');
 }
 
-/** A fake HTTP GET that serves the fixture archive and records requested URLs. */
+type Override = Uint8Array | number | Error;
+
+/**
+ * A fake HTTP GET that serves the fixture archive from both the primary and
+ * the mirror host, and records requested URLs. Override keys are either a
+ * full URL (that host only) or an archive path (both hosts); values are the
+ * body to serve, an HTTP status, or an error to throw.
+ */
 export function fixtureHttp(
-	overrides: Record<string, Uint8Array | number> = {},
+	overrides: Record<string, Override> = {},
 ): HttpGet & { requests: string[] } {
 	const files = readFixtureFiles();
 	const requests: string[] = [];
 	const get = async (url: string) => {
 		requests.push(url);
-		const path = decodeURIComponent(url.slice(FIXTURE_BASE_URL.length));
-		const override = overrides[path];
+		const base = [FIXTURE_BASE_URL, FIXTURE_MIRROR_URL].find((b) =>
+			url.startsWith(b),
+		);
+		const path = base ? decodeURIComponent(url.slice(base.length)) : '';
+		const override = overrides[url] ?? overrides[path];
+		if (override instanceof Error) throw override;
 		if (typeof override === 'number') {
 			return { status: override, arrayBuffer: new ArrayBuffer(0) };
 		}
-		const bytes = override ?? files.get(path);
+		const bytes = override ?? (base ? files.get(path) : undefined);
 		if (!bytes) return { status: 404, arrayBuffer: new ArrayBuffer(0) };
 		return { status: 200, arrayBuffer: toArrayBuffer(bytes) };
 	};
