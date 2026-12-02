@@ -1,0 +1,61 @@
+name: E2E tests
+
+on:
+    push:
+        branches: ['main', 'master']
+    pull_request:
+        branches: ['main', 'master']
+    workflow_dispatch:
+
+jobs:
+    e2e:
+        runs-on: ubuntu-latest
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    # The oldest supported Obsidian (manifest minAppVersion) and the newest.
+                    - { name: desktop, obsidian: '1.5.3', script: 'test:e2e' }
+                    - { name: desktop, obsidian: 'latest', script: 'test:e2e' }
+                    # The mobile UI at phone size (emulated in the desktop app).
+                    - {
+                          name: mobile,
+                          obsidian: 'latest',
+                          script: 'test:e2e:mobile',
+                      }
+
+        name: ${{ matrix.name }} (Obsidian ${{ matrix.obsidian }})
+
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Use Node.js 24.x
+              uses: actions/setup-node@v6
+              with:
+                  node-version: 24.x
+                  cache: 'npm'
+
+            - run: npm ci
+
+            - name: Cache Obsidian
+              uses: actions/cache@v5
+              with:
+                  path: .obsidian-cache
+                  key: obsidian-cache-${{ runner.os }}-${{ matrix.obsidian }}
+
+            - name: Set up virtual display
+              run: |
+                  sudo apt-get update -q
+                  sudo apt-get install -q -y herbstluftwm xvfb
+                  export DISPLAY=:99
+                  echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
+                  Xvfb $DISPLAY -screen 0 1280x1024x24 -dpi 96 +extension GLX -noreset &
+                  sleep 1
+                  herbstluftwm &
+                  sleep 1
+
+            - name: Run E2E tests
+              env:
+                  OBSIDIAN_VERSION: ${{ matrix.obsidian }}
+              run: npm run ${{ matrix.script }}

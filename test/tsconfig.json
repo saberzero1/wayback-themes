@@ -1,0 +1,24 @@
+{
+	"extends": "../tsconfig.json",
+	"compilerOptions": {
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"types": [
+			"vitest/globals",
+			"node",
+			"@wdio/globals/types",
+			"@wdio/mocha-framework",
+			"wdio-obsidian-service"
+		],
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	},
+	"include": [
+		"./**/*.ts",
+		"../src/**/*.ts",
+		"../wdio.conf.mts",
+		"../wdio.mobile.conf.mts",
+		"../wdio.android.conf.mts",
+		"../vitest.config.ts"
+	]
+}

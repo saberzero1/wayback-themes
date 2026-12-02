@@ -1,0 +1,13 @@
+{
+	"extends": "stylelint-config-obsidianmd",
+	"rules": {
+		"selector-class-pattern": null,
+		"declaration-no-important": [
+			true,
+			{
+				"severity": "error"
+			}
+		],
+		"no-descending-specificity": null
+	}
+}

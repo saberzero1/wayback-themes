@@ -1,43 +1,81 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
-import MyPlugin from './main';
+import type { InstallRecord } from './themes/installer';
 
-/** The settings this plugin saves. */
-export interface MyPluginSettings {
-	/** An example text setting. */
-	mySetting: string;
+export interface WaybackSettings {
+	/** Offer versions whose `minAppVersion` is newer than this Obsidian. */
+	showUnsupported: boolean;
+	/** Load theme screenshots in the browser. */
+	showScreenshots: boolean;
+	/** Re-download the archive index when the cached copy is older than this. */
+	cacheHours: number;
+	/** Ask before replacing an installed theme with another version. */
+	confirmReplace: boolean;
 }
 
-/** The value of each setting until the user changes it. */
-export const DEFAULT_SETTINGS: MyPluginSettings = {
-	mySetting: 'default',
+export const DEFAULT_SETTINGS: WaybackSettings = {
+	showUnsupported: false,
+	showScreenshots: true,
+	cacheHours: 24,
+	confirmReplace: true,
 };
 
-/** The plugin's tab in the Obsidian settings window. */
-export class SampleSettingTab extends PluginSettingTab {
-	plugin: MyPlugin;
+/** Everything saved in the plugin's `data.json`. */
+export interface PluginData {
+	settings: WaybackSettings;
+	/** Themes this plugin installed, by install folder. */
+	installed: Record<string, InstallRecord>;
+}
 
-	constructor(app: App, plugin: MyPlugin) {
-		super(app, plugin);
-		this.plugin = plugin;
+function isObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is InstallRecord {
+	return (
+		isObject(value) &&
+		typeof value.themeId === 'string' &&
+		typeof value.version === 'string' &&
+		typeof value.manifestVersion === 'string' &&
+		typeof value.installedAt === 'string'
+	);
+}
+
+export const CACHE_HOURS_MIN = 1;
+export const CACHE_HOURS_MAX = 24 * 30;
+
+export function clampCacheHours(value: number): number {
+	if (!Number.isFinite(value)) return DEFAULT_SETTINGS.cacheHours;
+	return Math.min(
+		CACHE_HOURS_MAX,
+		Math.max(CACHE_HOURS_MIN, Math.round(value)),
+	);
+}
+
+/** Fills in defaults and drops anything malformed from saved data. */
+export function normalizeData(raw: unknown): PluginData {
+	const data = isObject(raw) ? raw : {};
+	const saved = isObject(data.settings) ? data.settings : {};
+	const bool = (key: keyof WaybackSettings): boolean => {
+		const value = saved[key];
+		return typeof value === 'boolean'
+			? value
+			: (DEFAULT_SETTINGS[key] as boolean);
+	};
+	const installed: Record<string, InstallRecord> = {};
+	if (isObject(data.installed)) {
+		for (const [folder, record] of Object.entries(data.installed)) {
+			if (isRecord(record)) installed[folder] = record;
+		}
 	}
-
-	/** Builds the tab's content each time the user opens it. */
-	display(): void {
-		const { containerEl } = this;
-
-		containerEl.empty();
-
-		new Setting(containerEl)
-			.setName('Settings #1')
-			.setDesc("It's a secret")
-			.addText((text) =>
-				text
-					.setPlaceholder('Enter your secret')
-					.setValue(this.plugin.settings.mySetting)
-					.onChange(async (value) => {
-						this.plugin.settings.mySetting = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-	}
+	return {
+		settings: {
+			showUnsupported: bool('showUnsupported'),
+			showScreenshots: bool('showScreenshots'),
+			confirmReplace: bool('confirmReplace'),
+			cacheHours:
+				typeof saved.cacheHours === 'number'
+					? clampCacheHours(saved.cacheHours)
+					: DEFAULT_SETTINGS.cacheHours,
+		},
+		installed,
+	};
 }

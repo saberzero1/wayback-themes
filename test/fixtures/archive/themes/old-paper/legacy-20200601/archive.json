@@ -1,0 +1,12 @@
+{
+  "theme": "old-paper",
+  "version": "legacy-20200601",
+  "source": {
+    "type": "commit",
+    "repo": "bob/old-paper",
+    "date": "2020-06-01T12:00:00Z"
+  },
+  "files": {
+    "obsidian.css": "88b05d5373203658b7e0da9895dfa10a43611bce78eb15a970cfe237d71d0117"
+  }
+}
