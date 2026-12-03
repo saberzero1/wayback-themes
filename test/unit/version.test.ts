@@ -34,6 +34,7 @@ const theme = (versions: ArchiveVersion[]): ArchiveTheme => ({
 	repoGone: false,
 	modes: [],
 	screenshot: null,
+	previews: { desktop: [], mobile: [] },
 	versions,
 });
 

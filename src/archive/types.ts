@@ -14,6 +14,11 @@ export interface NeverListed {
 
 export type ThemeMode = 'dark' | 'light';
 
+/** Which preview set suits the screen: phone screenshots or desktop ones. */
+export type PreviewForm = 'desktop' | 'mobile';
+
+export type ThemePreviews = Record<PreviewForm, string[]>;
+
 /** One archived version of a theme. */
 export interface ArchiveVersion {
 	/** The archive's version directory: `1.2.3`, `legacy-20210101`, ... */
@@ -58,6 +63,13 @@ export interface ArchiveTheme {
 	modes: ThemeMode[];
 	/** File name of the archived screenshot, if there is one. */
 	screenshot: string | null;
+	/**
+	 * The community directory's preview images (smaller WebP copies uploaded
+	 * by the author), paths relative to the theme's folder, in the author's
+	 * order. The first desktop image is the directory's cover. Empty lists
+	 * when the theme has none.
+	 */
+	previews: ThemePreviews;
 	firstListed?: string;
 	lastListed?: string;
 	/** Only for `unlisted` themes, which have no listing dates. */

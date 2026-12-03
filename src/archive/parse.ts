@@ -3,6 +3,7 @@ import type {
 	ArchiveTheme,
 	ArchiveVersion,
 	ThemeMode,
+	ThemePreviews,
 	ThemeStatus,
 } from './types';
 
@@ -30,6 +31,26 @@ function strings(value: unknown): string[] {
 	return Array.isArray(value)
 		? value.filter((v): v is string => typeof v === 'string')
 		: [];
+}
+
+/**
+ * A file path inside the theme's folder: relative, with no `..`, `.` or empty
+ * segments, so it can't point anywhere else in the archive.
+ */
+function isThemePath(path: string): boolean {
+	return (
+		!path.includes('\\') &&
+		path.split('/').every((s) => s !== '' && s !== '.' && s !== '..')
+	);
+}
+
+function parsePreviews(raw: unknown): ThemePreviews {
+	const list = (value: unknown) => [
+		...new Set(strings(value).filter(isThemePath)),
+	];
+	return isObject(raw)
+		? { desktop: list(raw.desktop), mobile: list(raw.mobile) }
+		: { desktop: [], mobile: [] };
 }
 
 const STATUSES: ThemeStatus[] = ['listed', 'delisted', 'removed', 'unlisted'];
@@ -85,6 +106,7 @@ function parseTheme(id: string, raw: unknown): ArchiveTheme | null {
 		repoGone: raw.repo_gone === true,
 		modes: MODES.filter((m) => strings(raw.modes).includes(m)),
 		screenshot: str(raw.screenshot) ?? null,
+		previews: parsePreviews(raw.previews),
 		versions,
 	};
 	const firstListed = str(raw.first_listed);

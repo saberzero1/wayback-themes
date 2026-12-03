@@ -1,6 +1,11 @@
 import { sha256Hex } from '../utils/hash';
 import { parseIndex } from './parse';
-import type { ArchiveIndex, ArchiveTheme, ArchiveVersion } from './types';
+import type {
+	ArchiveIndex,
+	ArchiveTheme,
+	ArchiveVersion,
+	PreviewForm,
+} from './types';
 
 /** The archive repository, served through GitHub's raw file host. Always current. */
 export const ARCHIVE_BASE_URL =
@@ -9,7 +14,7 @@ export const ARCHIVE_BASE_URL =
 /**
  * The same files through jsDelivr's CDN. Up to 12 hours behind, but cached
  * for a week by the browser and not subject to GitHub's rate limits. Used for
- * screenshots, and as a fallback when GitHub fails.
+ * preview images, and as a fallback when GitHub fails.
  */
 export const ARCHIVE_MIRROR_URL =
 	'https://cdn.jsdelivr.net/gh/saberzero1/obsidian-theme-archive@master/';
@@ -76,10 +81,31 @@ export class ArchiveClient {
 		return `${this.baseUrl}themes/${encodePath(themeId, version, file)}`;
 	}
 
-	/** Screenshots come from the mirror when there is one: they're large and rarely change. */
-	screenshotUrl(theme: ArchiveTheme): string | null {
-		if (!theme.screenshot) return null;
-		return `${this.mirrorUrl ?? this.baseUrl}themes/${encodePath(theme.id, theme.screenshot)}`;
+	/**
+	 * The images to show for a theme, in order: the preview set for this form
+	 * (phones fall back to the desktop set), or else the archived screenshot.
+	 * Each image lists the URLs to try in turn: the mirror first (cached by
+	 * the browser, off GitHub's rate limits), then GitHub, which has files
+	 * the mirror hasn't picked up yet. The first image, used as the cover,
+	 * ends with the screenshot in case its preview can't be loaded.
+	 */
+	previewImages(theme: ArchiveTheme, form: PreviewForm): string[][] {
+		const { desktop, mobile } = theme.previews;
+		const previews =
+			form === 'mobile' && mobile.length > 0 ? mobile : desktop;
+		const screenshot = theme.screenshot
+			? this.imageUrls(theme, theme.screenshot)
+			: [];
+		const images = previews.map((path) => this.imageUrls(theme, path));
+		const [cover] = images;
+		if (!cover) return screenshot.length > 0 ? [screenshot] : [];
+		cover.push(...screenshot);
+		return images;
+	}
+
+	private imageUrls(theme: ArchiveTheme, path: string): string[] {
+		const encoded = encodePath(theme.id, ...path.split('/'));
+		return this.sources.reverse().map((base) => `${base}themes/${encoded}`);
 	}
 
 	/** Where to view a theme's archived files on GitHub. */
