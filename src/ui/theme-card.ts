@@ -1,7 +1,7 @@
 import type { ArchiveTheme } from '../archive/types';
 import type { ThemeController } from '../controller';
 import { renderBadges, themeBadges } from './format';
-import { renderScreenshot } from './screenshot';
+import { renderCover } from './screenshot';
 
 /** One theme in the browser grid. */
 export function renderThemeCard(
@@ -19,7 +19,7 @@ export function renderThemeCard(
 			'data-theme-id': theme.id,
 		},
 	});
-	renderScreenshot(card, theme, controller, 'wbt-card-image');
+	renderCover(card, theme, controller, 'wbt-card-image');
 	const body = card.createDiv({ cls: 'wbt-card-body' });
 	body.createDiv({ cls: 'wbt-card-title', text: theme.name });
 	body.createDiv({ cls: 'wbt-card-author', text: `By ${theme.author}` });

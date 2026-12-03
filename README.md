@@ -50,7 +50,7 @@ unless every file downloaded and passed its checksum.
 | Setting | Default | |
 | --- | --- | --- |
 | Show unsupported versions | Off | Also offer versions whose manifest requires a newer Obsidian. When installed, their `minAppVersion` is lowered to your Obsidian version. They may not display correctly. |
-| Show screenshots | On | Load theme screenshots. Turn off to save data. |
+| Show screenshots | On | Load theme preview images. Turn off to save data. |
 | Confirm before replacing | On | Ask before replacing an installed theme with another version. |
 | Refresh interval | 24 hours | How long the downloaded list of themes is reused before it's downloaded again. |
 
@@ -64,10 +64,13 @@ archive: GitHub (`raw.githubusercontent.com`) and the jsDelivr CDN
 
 - The archive index (`index.json`, about 250 KB compressed), from GitHub,
   cached in the plugin's folder for the refresh interval.
-- Theme screenshots, while browsing (can be turned off). These come from
-  jsDelivr, which the browser caches for a week, so scrolling through the
-  gallery doesn't run into GitHub's rate limits. Screenshots load only as they
-  scroll into view.
+- Theme preview images, while browsing (can be turned off): the small WebP
+  previews authors upload to the community directory, or the theme's
+  screenshot when it has none. Phones show a theme's mobile previews when it
+  has them. These come from jsDelivr, which the browser caches for a week, so
+  scrolling through the gallery doesn't run into GitHub's rate limits; an
+  image jsDelivr doesn't have yet is loaded from GitHub. Images load only as
+  they scroll into view.
 - The files of the version you install, from GitHub. Each download is checked
   against the sha256 checksum recorded in the archive before anything is
   written.

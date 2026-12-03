@@ -33,6 +33,48 @@ describe('parseIndex', () => {
 			'alice/aurora-theme',
 		]);
 		expect(aurora?.screenshot).toBe('screenshot.png');
+		expect(aurora?.previews).toEqual({
+			desktop: ['previews/101.webp', 'previews/102.webp'],
+			mobile: ['previews/201.webp'],
+		});
+	});
+
+	it('keeps only preview paths inside the theme folder', () => {
+		const previews = (value: unknown) =>
+			parseIndex({
+				schema: 1,
+				themes: {
+					t: {
+						name: 'T',
+						repo: 'a/t',
+						previews: value,
+						versions: [{ version: '1', css: 'theme.css' }],
+					},
+				},
+			}).themes[0]?.previews;
+		expect(
+			previews({
+				desktop: [
+					'previews/1.webp',
+					'previews/1.webp',
+					'../other/x.webp',
+					'/etc/x.webp',
+					'previews//x.webp',
+					'previews\\x.webp',
+					'./x.webp',
+					'',
+					7,
+				],
+			}),
+		).toEqual({ desktop: ['previews/1.webp'], mobile: [] });
+		expect(previews(['previews/1.webp'])).toEqual({
+			desktop: [],
+			mobile: [],
+		});
+		expect(previews({ mobile: 'previews/2.webp' })).toEqual({
+			desktop: [],
+			mobile: [],
+		});
 	});
 
 	it('rejects unknown formats and schemas', () => {
@@ -77,6 +119,7 @@ describe('parseIndex', () => {
 			status: 'listed',
 			modes: ['dark'],
 			screenshot: null,
+			previews: { desktop: [], mobile: [] },
 			repoGone: false,
 		});
 		expect(minimal?.versions[0]?.hasManifest).toBe(false);
