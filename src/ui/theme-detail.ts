@@ -10,7 +10,7 @@ import {
 	STATUS_LABELS,
 	themeBadges,
 } from './format';
-import { renderScreenshot } from './screenshot';
+import { renderGallery } from './screenshot';
 
 export interface DetailActions {
 	back(): void;
@@ -54,7 +54,7 @@ export function renderThemeDetail(
 
 	const state = controller.stateOf(theme);
 	const top = root.createDiv({ cls: 'wbt-detail-top' });
-	renderScreenshot(top, theme, controller, 'wbt-detail-image');
+	renderGallery(top, theme, controller);
 	const info = top.createDiv({ cls: 'wbt-info' });
 	renderBadges(info, themeBadges(theme, state));
 	infoRow(info, 'Author').setText(theme.author);

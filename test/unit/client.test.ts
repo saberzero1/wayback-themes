@@ -33,16 +33,66 @@ describe('ArchiveClient URLs', () => {
 		);
 	});
 
-	it('loads screenshots from the mirror, or the primary without one', async () => {
-		const aurora = (await client().fetchIndex()).byId.get('aurora')!;
-		expect(client().screenshotUrl(aurora)).toBe(
-			`${FIXTURE_MIRROR_URL}themes/aurora/screenshot.png`,
-		);
-		expect(client(fixtureHttp(), null).screenshotUrl(aurora)).toBe(
-			`${FIXTURE_BASE_URL}themes/aurora/screenshot.png`,
-		);
-		const paper = (await client().fetchIndex()).byId.get('old-paper')!;
-		expect(client().screenshotUrl(paper)).toBeNull();
+	describe('previewImages', () => {
+		const both = (path: string) => [
+			`${FIXTURE_MIRROR_URL}themes/aurora/${path}`,
+			`${FIXTURE_BASE_URL}themes/aurora/${path}`,
+		];
+		const themeOf = async (id: string) =>
+			(await client().fetchIndex()).byId.get(id)!;
+
+		it('lists the desktop previews, mirror first, the cover falling back to the screenshot', async () => {
+			expect(
+				client().previewImages(await themeOf('aurora'), 'desktop'),
+			).toEqual([
+				[...both('previews/101.webp'), ...both('screenshot.png')],
+				both('previews/102.webp'),
+			]);
+		});
+
+		it('uses the mobile previews for phones', async () => {
+			expect(
+				client().previewImages(await themeOf('aurora'), 'mobile'),
+			).toEqual([
+				[...both('previews/201.webp'), ...both('screenshot.png')],
+			]);
+		});
+
+		it('falls back to the desktop previews, then the screenshot', async () => {
+			const aurora = await themeOf('aurora');
+			const desktopOnly = {
+				...aurora,
+				previews: { desktop: ['previews/101.webp'], mobile: [] },
+			};
+			expect(client().previewImages(desktopOnly, 'mobile')).toEqual([
+				[...both('previews/101.webp'), ...both('screenshot.png')],
+			]);
+			const none = { ...aurora, previews: { desktop: [], mobile: [] } };
+			expect(client().previewImages(none, 'mobile')).toEqual([
+				both('screenshot.png'),
+			]);
+			expect(
+				client().previewImages(
+					{ ...none, screenshot: null },
+					'desktop',
+				),
+			).toEqual([]);
+		});
+
+		it('uses only the primary without a mirror, and encodes paths', async () => {
+			const aurora = await themeOf('aurora');
+			const odd = {
+				...aurora,
+				id: 'a b',
+				screenshot: null,
+				previews: { desktop: ['previews/x y.webp'], mobile: [] },
+			};
+			expect(
+				client(fixtureHttp(), null).previewImages(odd, 'desktop'),
+			).toEqual([
+				[`${FIXTURE_BASE_URL}themes/a%20b/previews/x%20y.webp`],
+			]);
+		});
 	});
 
 	it('links to the archive on GitHub', async () => {

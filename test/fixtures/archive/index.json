@@ -21,6 +21,15 @@
         "light"
       ],
       "screenshot": "screenshot.png",
+      "previews": {
+        "desktop": [
+          "previews/101.webp",
+          "previews/102.webp"
+        ],
+        "mobile": [
+          "previews/201.webp"
+        ]
+      },
       "first_listed": "2021-01-01T00:00:00Z",
       "versions": [
         {

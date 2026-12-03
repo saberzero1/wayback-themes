@@ -27,7 +27,7 @@ const TOGGLES: { key: ToggleKey; name: string; desc: string }[] = [
 	{
 		key: 'showScreenshots',
 		name: 'Show screenshots',
-		desc: 'Load theme screenshots from the archive. Turn off to save data.',
+		desc: 'Load theme preview images from the archive. Turn off to save data.',
 	},
 	{
 		key: 'confirmReplace',
