@@ -108,6 +108,12 @@ src/
 - `PluginData.installed` records what the plugin installed per folder. A record
   only counts while the installed manifest's version still matches it (the
   user may have updated through Obsidian since).
+- The archive occasionally merges a theme into another (a renamed or
+  transferred repository), and the old id disappears from `index.json`.
+  `resolveRecords()` moves a record with an unknown id to the one theme that
+  installs into its folder (the old name is among the survivor's `names`), or
+  ignores it when that's ambiguous. Stored records are never rewritten; the
+  next install into the folder replaces the record.
 
 ### Obsidian internals
 

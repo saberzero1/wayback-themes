@@ -128,6 +128,29 @@ describe('ThemeController', () => {
 		expect(host.themes['Northern Lights']?.version).toBe('2.0.0');
 	});
 
+	it('carries a record over when the archive merged its theme into another', async () => {
+		const { controller, host } = setup();
+		const { index } = await controller.loadIndex();
+		const aurora = index.byId.get('aurora')!;
+		host.themes.Aurora = { version: '0.0.0' };
+		// Installed by an older index, under an id that was merged into aurora.
+		const record = {
+			themeId: 'aurora-merged',
+			version: 'legacy-20210101',
+			manifestVersion: '0.0.0',
+			installedAt: '',
+		};
+		(
+			controller as unknown as { deps: { data: PluginData } }
+		).deps.data.installed = { Aurora: record };
+		expect(controller.stateOf(aurora)).toMatchObject({
+			folder: 'Aurora',
+			version: 'legacy-20210101',
+		});
+		expect(controller.replacedThemeId(aurora)).toBeUndefined();
+		expect(record.themeId).toBe('aurora-merged');
+	});
+
 	it('reports when installing would replace a different theme with the same name', async () => {
 		// Serve aurora's 2.0.0 files as the twin's.
 		const twinFiles = Object.fromEntries(
@@ -142,6 +165,7 @@ describe('ThemeController', () => {
 		const { index } = await controller.loadIndex();
 		const aurora = index.byId.get('aurora')!;
 		const twin = { ...aurora, id: 'aurora-twin', formerNames: [] };
+		index.themes.push(twin);
 		await controller.install(aurora, aurora.versions[1]!);
 		expect(controller.stateOf(twin)).toBeNull();
 		expect(controller.replacedThemeId(twin)).toBe('aurora');
