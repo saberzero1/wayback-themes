@@ -15,7 +15,14 @@ export const STATUS_LABELS: Record<ThemeStatus, string> = {
 	listed: 'Listed',
 	delisted: 'No longer listed',
 	removed: 'Removed',
+	unlisted: 'Never listed',
 };
+
+/** Explains a theme that was submitted but never listed. */
+export function neverListedText(theme: ArchiveTheme): string {
+	const why = theme.neverListed?.why;
+	return `Submitted to Obsidian's community themes but never listed${why ? `: ${why}` : ''}.`;
+}
 
 export const SOURCE_LABELS: Record<string, string> = {
 	release: 'GitHub release',
@@ -62,10 +69,12 @@ export function themeBadges(
 	else if (state)
 		badges.push({ text: 'Installed', cls: 'wbt-badge-installed' });
 	if (theme.status !== 'listed') {
-		badges.push({
+		const badge: Badge = {
 			text: STATUS_LABELS[theme.status],
 			cls: 'wbt-badge-unlisted',
-		});
+		};
+		if (theme.status === 'unlisted') badge.title = neverListedText(theme);
+		badges.push(badge);
 	}
 	if (theme.repoGone) {
 		badges.push({ text: 'Repository gone', cls: 'wbt-badge-gone' });

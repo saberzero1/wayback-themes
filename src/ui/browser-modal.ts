@@ -138,7 +138,8 @@ export class ThemeBrowserModal extends Modal {
 			{
 				all: 'All themes',
 				listed: 'Listed',
-				unlisted: 'No longer listed',
+				former: 'No longer listed',
+				never: 'Never listed',
 			},
 			this.query.status,
 			'Status',

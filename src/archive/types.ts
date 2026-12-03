@@ -1,5 +1,16 @@
-/** Where a theme stands in Obsidian's community theme list. */
-export type ThemeStatus = 'listed' | 'delisted' | 'removed';
+/**
+ * Where a theme stands in Obsidian's community theme list. `unlisted` themes
+ * were submitted but never became installable there.
+ */
+export type ThemeStatus = 'listed' | 'delisted' | 'removed' | 'unlisted';
+
+/** Why a submitted theme never made it into the community list. */
+export interface NeverListed {
+	/** ISO date the theme was submitted. */
+	submitted?: string;
+	/** Short reason, e.g. `release scan reported errors`. */
+	why?: string;
+}
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -61,6 +72,8 @@ export interface ArchiveTheme {
 	previews: ThemePreviews;
 	firstListed?: string;
 	lastListed?: string;
+	/** Only for `unlisted` themes, which have no listing dates. */
+	neverListed?: NeverListed;
 	/** Versions, oldest first. Never empty. */
 	versions: ArchiveVersion[];
 }
