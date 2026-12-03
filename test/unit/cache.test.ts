@@ -28,7 +28,7 @@ describe('IndexRepository', () => {
 		const { repo, store, http } = setup();
 		expect(repo.peek()).toBeNull();
 		const result = await repo.get({ maxAgeMs: HOUR });
-		expect(result.index.themes).toHaveLength(4);
+		expect(result.index.themes).toHaveLength(5);
 		expect(http.requests).toHaveLength(1);
 		expect(store.writes).toBe(1);
 		expect(repo.peek()).toBe(result);
@@ -61,7 +61,7 @@ describe('IndexRepository', () => {
 			fixtureHttp({ 'index.json': 500 }),
 		);
 		const result = await repo.get({ maxAgeMs: HOUR });
-		expect(result.index.themes).toHaveLength(4);
+		expect(result.index.themes).toHaveLength(5);
 		expect(result.fetchedAt).toBe(0);
 		expect(result.refreshError?.message).toMatch(/HTTP 500/);
 	});

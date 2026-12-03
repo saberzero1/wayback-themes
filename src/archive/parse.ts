@@ -32,7 +32,7 @@ function strings(value: unknown): string[] {
 		: [];
 }
 
-const STATUSES: ThemeStatus[] = ['listed', 'delisted', 'removed'];
+const STATUSES: ThemeStatus[] = ['listed', 'delisted', 'removed', 'unlisted'];
 const MODES: ThemeMode[] = ['dark', 'light'];
 
 function parseVersion(raw: unknown): ArchiveVersion | null {
@@ -91,6 +91,14 @@ function parseTheme(id: string, raw: unknown): ArchiveTheme | null {
 	if (firstListed) theme.firstListed = firstListed;
 	const lastListed = str(raw.last_listed);
 	if (lastListed) theme.lastListed = lastListed;
+	if (status === 'unlisted') {
+		const info = isObject(raw.unlisted) ? raw.unlisted : {};
+		theme.neverListed = {};
+		const submitted = str(info.submitted);
+		if (submitted) theme.neverListed.submitted = submitted;
+		const why = str(info.why);
+		if (why) theme.neverListed.why = why;
+	}
 	return theme;
 }
 

@@ -1,0 +1,12 @@
+{
+  "theme": "sketchbook",
+  "version": "1.0.0",
+  "source": {
+    "type": "release",
+    "repo": "erin/sketchbook",
+    "date": "2026-04-20T12:00:00Z"
+  },
+  "files": {
+    "theme.css": "63c1ac359a42f57e2d82a6f5b520309cf00468e6a4e361a891d16b0f1f3cf08b"
+  }
+}

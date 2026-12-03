@@ -3,6 +3,7 @@ import type { ArchiveTheme, ArchiveVersion } from '../archive/types';
 import type { ThemeController } from '../controller';
 import {
 	formatDate,
+	neverListedText,
 	remoteBadge,
 	remoteHostsText,
 	renderBadges,
@@ -69,12 +70,19 @@ export function renderThemeDetail(
 			line.createSpan({ cls: 'wbt-muted', text: ' (deleted)' });
 		}
 	}
-	infoRow(info, 'Status').setText(STATUS_LABELS[theme.status]);
-	infoRow(info, 'Listed').setText(
-		theme.status === 'listed'
-			? `Since ${formatDate(theme.firstListed)}`
-			: `${formatDate(theme.firstListed)} to ${formatDate(theme.lastListed)}`,
-	);
+	if (theme.status === 'unlisted') {
+		infoRow(info, 'Status').setText(neverListedText(theme));
+		infoRow(info, 'Submitted').setText(
+			formatDate(theme.neverListed?.submitted),
+		);
+	} else {
+		infoRow(info, 'Status').setText(STATUS_LABELS[theme.status]);
+		infoRow(info, 'Listed').setText(
+			theme.status === 'listed'
+				? `Since ${formatDate(theme.firstListed)}`
+				: `${formatDate(theme.firstListed)} to ${formatDate(theme.lastListed)}`,
+		);
+	}
 	if (theme.modes.length > 0) {
 		infoRow(info, 'Modes').setText(
 			theme.modes

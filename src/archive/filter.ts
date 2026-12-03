@@ -1,7 +1,8 @@
 import { lastUpdated, latestSupportedVersion } from '../themes/version';
 import type { ArchiveTheme, ThemeMode } from './types';
 
-export type StatusFilter = 'all' | 'listed' | 'unlisted';
+/** `former`: delisted or removed. `never`: submitted but never listed. */
+export type StatusFilter = 'all' | 'listed' | 'former' | 'never';
 export type ModeFilter = 'any' | ThemeMode;
 export type SortOrder = 'name' | 'updated' | 'versions' | 'first-listed';
 
@@ -41,6 +42,22 @@ function matchesSearch(theme: ArchiveTheme, terms: string[]): boolean {
 	return terms.every((term) => haystack.includes(term));
 }
 
+function statusGroup(theme: ArchiveTheme): StatusFilter {
+	switch (theme.status) {
+		case 'listed':
+			return 'listed';
+		case 'unlisted':
+			return 'never';
+		default:
+			return 'former';
+	}
+}
+
+/** When a theme first appeared: listed, or submitted for never-listed themes. */
+function firstSeen(theme: ArchiveTheme): string {
+	return theme.firstListed ?? theme.neverListed?.submitted ?? '';
+}
+
 /** Filters and sorts the archive's themes for the browser. */
 export function filterThemes(
 	themes: readonly ArchiveTheme[],
@@ -49,9 +66,7 @@ export function filterThemes(
 ): ArchiveTheme[] {
 	const terms = normalize(query.search).split(/\s+/).filter(Boolean);
 	const result = themes.filter((theme) => {
-		if (query.status === 'listed' && theme.status !== 'listed')
-			return false;
-		if (query.status === 'unlisted' && theme.status === 'listed')
+		if (query.status !== 'all' && statusGroup(theme) !== query.status)
 			return false;
 		if (query.mode !== 'any' && !theme.modes.includes(query.mode)) {
 			return false;
@@ -82,8 +97,7 @@ export function filterThemes(
 		case 'first-listed':
 			return result.sort(
 				(a, b) =>
-					(b.firstListed ?? '').localeCompare(a.firstListed ?? '') ||
-					byName(a, b),
+					firstSeen(b).localeCompare(firstSeen(a)) || byName(a, b),
 			);
 		case 'name':
 			return result.sort(byName);

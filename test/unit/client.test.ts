@@ -57,7 +57,7 @@ describe('ArchiveClient URLs', () => {
 describe('ArchiveClient.fetchIndex', () => {
 	it('fetches and parses the index from the primary', async () => {
 		const http = fixtureHttp();
-		expect((await client(http).fetchIndex()).themes).toHaveLength(4);
+		expect((await client(http).fetchIndex()).themes).toHaveLength(5);
 		expect(http.requests).toEqual([`${FIXTURE_BASE_URL}index.json`]);
 	});
 
@@ -66,7 +66,7 @@ describe('ArchiveClient.fetchIndex', () => {
 			const http = fixtureHttp({
 				[`${FIXTURE_BASE_URL}index.json`]: failure,
 			});
-			expect((await client(http).fetchIndex()).themes).toHaveLength(4);
+			expect((await client(http).fetchIndex()).themes).toHaveLength(5);
 			expect(http.requests).toEqual([
 				`${FIXTURE_BASE_URL}index.json`,
 				`${FIXTURE_MIRROR_URL}index.json`,
@@ -80,7 +80,7 @@ describe('ArchiveClient.fetchIndex', () => {
 				'{"schema":1,"th',
 			),
 		});
-		expect((await client(http).fetchIndex()).themes).toHaveLength(4);
+		expect((await client(http).fetchIndex()).themes).toHaveLength(5);
 	});
 
 	it("reports the primary's error when every source fails", async () => {

@@ -68,7 +68,12 @@ describe('Theme browser', function () {
 	it('lists supported themes and searches them', async function () {
 		await openBrowser();
 		// Future Glass only has a version for a newer Obsidian.
-		expect(await cardIds()).toEqual(['aurora', 'old-paper', 'rose-pine']);
+		expect(await cardIds()).toEqual([
+			'aurora',
+			'old-paper',
+			'rose-pine',
+			'sketchbook',
+		]);
 		await expect(
 			browser.$('.wbt-card[data-theme-id="old-paper"]'),
 		).toHaveText(expect.stringContaining('Removed'));
@@ -84,6 +89,32 @@ describe('Theme browser', function () {
 		await browser.$('.wbt-search').setValue('rose');
 		await browser.waitUntil(async () => (await cardIds()).length === 1);
 		expect(await cardIds()).toEqual(['rose-pine']);
+	});
+
+	it('labels themes that were never listed and explains why', async function () {
+		await openBrowser();
+		const badge = browser.$(
+			'.wbt-card[data-theme-id="sketchbook"] .wbt-badge-unlisted',
+		);
+		await expect(badge).toHaveText('Never listed');
+		await expect(badge).toHaveAttribute(
+			'title',
+			expect.stringContaining('release scan reported errors'),
+		);
+		await openTheme('sketchbook');
+		await expect(browser.$('.wbt-info')).toHaveText(
+			expect.stringContaining(
+				"Submitted to Obsidian's community themes but never listed: release scan reported errors.",
+			),
+		);
+		const labels = await browser.execute(() =>
+			Array.from(
+				document.querySelectorAll('.wbt-info-label'),
+				(el) => el.textContent,
+			),
+		);
+		expect(labels).toContain('Submitted');
+		expect(labels).not.toContain('Listed');
 	});
 
 	it('shows a theme with its supported versions', async function () {

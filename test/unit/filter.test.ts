@@ -20,7 +20,12 @@ const ids = (query: Partial<ThemeQuery>, context = ctx) =>
 
 describe('filterThemes', () => {
 	it('hides themes with no supported version by default', () => {
-		expect(ids({})).toEqual(['aurora', 'old-paper', 'rose-pine']);
+		expect(ids({})).toEqual([
+			'aurora',
+			'old-paper',
+			'rose-pine',
+			'sketchbook',
+		]);
 		expect(ids({}, { ...ctx, showUnsupported: true })).toContain(
 			'future-glass',
 		);
@@ -38,12 +43,17 @@ describe('filterThemes', () => {
 	it('filters by status', () => {
 		expect(ids({ status: 'listed' })).toEqual(['aurora', 'rose-pine']);
 		expect(
-			ids({ status: 'unlisted' }, { ...ctx, showUnsupported: true }),
+			ids({ status: 'former' }, { ...ctx, showUnsupported: true }),
 		).toEqual(['future-glass', 'old-paper']);
+		expect(ids({ status: 'never' })).toEqual(['sketchbook']);
 	});
 
 	it('filters by mode', () => {
-		expect(ids({ mode: 'light' })).toEqual(['aurora', 'old-paper']);
+		expect(ids({ mode: 'light' })).toEqual([
+			'aurora',
+			'old-paper',
+			'sketchbook',
+		]);
 		expect(ids({ mode: 'dark' })).toEqual(['aurora', 'rose-pine']);
 	});
 
@@ -58,6 +68,7 @@ describe('filterThemes', () => {
 
 	it('sorts', () => {
 		expect(ids({ sort: 'updated' })).toEqual([
+			'sketchbook',
 			'aurora',
 			'rose-pine',
 			'old-paper',
@@ -66,8 +77,11 @@ describe('filterThemes', () => {
 			'aurora',
 			'old-paper',
 			'rose-pine',
+			'sketchbook',
 		]);
+		// Never-listed themes count from their submission date.
 		expect(ids({ sort: 'first-listed' })).toEqual([
+			'sketchbook',
 			'rose-pine',
 			'aurora',
 			'old-paper',

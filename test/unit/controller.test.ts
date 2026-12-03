@@ -39,7 +39,7 @@ describe('ThemeController', () => {
 		expect(http.requests).toHaveLength(1);
 		await controller.loadIndex(true);
 		expect(http.requests).toHaveLength(2);
-		expect(controller.cachedIndex()?.index.themes).toHaveLength(4);
+		expect(controller.cachedIndex()?.index.themes).toHaveLength(5);
 	});
 
 	it('hides unsupported versions until the setting is on', async () => {

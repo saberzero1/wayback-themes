@@ -5,7 +5,8 @@ with every version of every community theme that was ever listed. Use it to:
 
 - **Go back to an older version** of a theme after an update you don't like.
 - **Install themes that are no longer listed**, including themes whose
-  repositories have been deleted.
+  repositories have been deleted, and themes that were submitted to Obsidian
+  but never listed (labelled **Never listed**, with the reason).
 - **Install versions that claim to need a newer Obsidian** (optional, off by
   default). Theme `minAppVersion` requirements are often stricter than needed.
 
@@ -21,7 +22,7 @@ Open the browser from the ribbon (history icon), the command palette
 Open**.
 
 - Search by theme name, author or repository, and filter by status (listed /
-  no longer listed), dark or light mode, and whether the theme is installed.
+  no longer listed / never listed), dark or light mode, and whether the theme is installed.
 - Select a theme to see its details and every archived version, newest first,
   with the date, the Obsidian version it requires, and where the archive found
   it.

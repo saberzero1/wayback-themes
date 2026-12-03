@@ -136,6 +136,32 @@
           "min_app_version": "1.0.0"
         }
       ]
+    },
+    "sketchbook": {
+      "name": "Sketchbook",
+      "author": "erin",
+      "repo": "erin/sketchbook",
+      "repos": [
+        "erin/sketchbook"
+      ],
+      "status": "unlisted",
+      "repo_gone": false,
+      "modes": [
+        "light"
+      ],
+      "unlisted": {
+        "submitted": "2026-05-01T00:00:00Z",
+        "why": "release scan reported errors"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "css": "theme.css",
+          "manifest": false,
+          "source": "release",
+          "date": "2026-04-20T12:00:00Z"
+        }
+      ]
     }
   }
 }

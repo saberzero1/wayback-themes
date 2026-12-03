@@ -13,9 +13,42 @@ describe('parseIndex', () => {
 			'Future Glass',
 			'Old Paper',
 			'Rosé Pine',
+			'Sketchbook',
 		]);
 		expect(index.generatedAt).toBe('2026-12-01T00:00:00Z');
 		expect(index.byId.get('old-paper')?.repoGone).toBe(true);
+	});
+
+	it('reads why a never-listed theme was never listed', () => {
+		const index = parseIndex(fixture());
+		expect(index.byId.get('sketchbook')).toMatchObject({
+			status: 'unlisted',
+			neverListed: {
+				submitted: '2026-05-01T00:00:00Z',
+				why: 'release scan reported errors',
+			},
+		});
+		expect(index.byId.get('aurora')?.neverListed).toBeUndefined();
+		const bare = parseIndex({
+			schema: 1,
+			themes: {
+				t: {
+					name: 'T',
+					repo: 'a/t',
+					status: 'unlisted',
+					unlisted: { submitted: 3 },
+					versions: [{ version: '1', css: 'theme.css' }],
+				},
+				u: {
+					name: 'U',
+					repo: 'a/u',
+					status: 'unlisted',
+					versions: [{ version: '1', css: 'theme.css' }],
+				},
+			},
+		});
+		expect(bare.byId.get('t')?.neverListed).toEqual({});
+		expect(bare.byId.get('u')?.neverListed).toEqual({});
 	});
 
 	it('maps version fields', () => {
