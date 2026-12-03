@@ -76,6 +76,48 @@ export function recordedOwner(
 	return record;
 }
 
+/**
+ * The records as they apply to the current index. The archive occasionally
+ * merges a theme into another (a renamed or transferred repository), and the
+ * old id disappears. A record naming an id the index no longer has moves to
+ * the theme that installs into that folder, when exactly one does; otherwise
+ * it's left out, and the folder is identified by its manifest instead. The
+ * stored records are never changed.
+ */
+export function resolveRecords(
+	records: InstallRecords,
+	themes: readonly ArchiveTheme[],
+): InstallRecords {
+	const ids = new Set(themes.map((t) => t.id));
+	let owners: Map<string, string[]> | undefined;
+	const resolved: Record<string, InstallRecord> = {};
+	for (const [folder, record] of Object.entries(records)) {
+		if (ids.has(record.themeId)) {
+			resolved[folder] = record;
+			continue;
+		}
+		owners ??= folderOwners(themes);
+		const [owner, ...others] = owners.get(folder) ?? [];
+		if (owner && others.length === 0) {
+			resolved[folder] = { ...record, themeId: owner };
+		}
+	}
+	return resolved;
+}
+
+/** Folder name → the ids of the themes that would install into it. */
+function folderOwners(themes: readonly ArchiveTheme[]): Map<string, string[]> {
+	const owners = new Map<string, string[]>();
+	for (const theme of themes) {
+		for (const folder of candidateFolders(theme)) {
+			const ids = owners.get(folder) ?? [];
+			ids.push(theme.id);
+			owners.set(folder, ids);
+		}
+	}
+	return owners;
+}
+
 /** Placeholder version for snapshots that predate versioned releases. */
 export const SNAPSHOT_MANIFEST_VERSION = '0.0.0';
 

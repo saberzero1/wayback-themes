@@ -5,7 +5,9 @@ import type { PluginData, WaybackSettings } from './settings';
 import {
 	installedState,
 	type InstalledState,
+	type InstallRecords,
 	installTarget,
+	resolveRecords,
 	type ThemeInstaller,
 } from './themes/installer';
 import type { ThemeHost } from './themes/theme-host';
@@ -33,6 +35,12 @@ export class ThemeController {
 	private readonly deps: ControllerDeps;
 	/** Install folders with an install in progress. */
 	private readonly busy = new Set<string>();
+	/** `resolveRecords()`, for the index and records it was computed from. */
+	private resolved: {
+		themes: readonly ArchiveTheme[];
+		source: InstallRecords;
+		records: InstallRecords;
+	} | null = null;
 
 	constructor(deps: ControllerDeps) {
 		this.deps = deps;
@@ -73,7 +81,25 @@ export class ThemeController {
 	}
 
 	stateOf(theme: ArchiveTheme): InstalledState | null {
-		return installedState(theme, this.deps.host, this.deps.data.installed);
+		return installedState(theme, this.deps.host, this.records());
+	}
+
+	/** The install records, with ids of merged themes carried over. */
+	private records(): InstallRecords {
+		const source = this.deps.data.installed;
+		const themes = this.cachedIndex()?.index.themes;
+		if (!themes) return source;
+		if (
+			this.resolved?.themes !== themes ||
+			this.resolved.source !== source
+		) {
+			this.resolved = {
+				themes,
+				source,
+				records: resolveRecords(source, themes),
+			};
+		}
+		return this.resolved.records;
 	}
 
 	installedIds(themes: readonly ArchiveTheme[]): Set<string> {
@@ -87,16 +113,12 @@ export class ThemeController {
 	 * when two themes share a name and the other one is installed.
 	 */
 	replacedThemeId(theme: ArchiveTheme): string | undefined {
-		return installTarget(theme, this.deps.host, this.deps.data.installed)
+		return installTarget(theme, this.deps.host, this.records())
 			.replacesThemeId;
 	}
 
 	isInstalling(theme: ArchiveTheme): boolean {
-		const { folder } = installTarget(
-			theme,
-			this.deps.host,
-			this.deps.data.installed,
-		);
+		const { folder } = installTarget(theme, this.deps.host, this.records());
 		return this.busy.has(folder);
 	}
 
@@ -109,11 +131,7 @@ export class ThemeController {
 		theme: ArchiveTheme,
 		version: ArchiveVersion,
 	): Promise<InstalledState> {
-		const { folder } = installTarget(
-			theme,
-			this.deps.host,
-			this.deps.data.installed,
-		);
+		const { folder } = installTarget(theme, this.deps.host, this.records());
 		if (this.busy.has(folder)) {
 			throw new Error(`${theme.name} is already being installed.`);
 		}
@@ -125,6 +143,7 @@ export class ThemeController {
 				folder,
 			);
 			this.deps.data.installed[folder] = record;
+			this.resolved = null;
 			await this.deps.save(this.deps.data);
 			return {
 				folder,

@@ -9,6 +9,7 @@ import {
 	type InstallRecord,
 	installTarget,
 	recordedOwner,
+	resolveRecords,
 	sanitizeFolderName,
 	ThemeInstaller,
 	themeFolderName,
@@ -205,6 +206,40 @@ describe('recordedOwner', () => {
 		expect(
 			recordedOwner('Other', { version: '0.0.0' }, records),
 		).toBeUndefined();
+	});
+});
+
+describe('resolveRecords', () => {
+	const themes = index.themes;
+	it('keeps records of themes the index has', () => {
+		const records = { Aurora: record() };
+		expect(resolveRecords(records, themes)).toEqual(records);
+	});
+	it('moves a merged theme to the one theme that installs into its folder', () => {
+		expect(
+			resolveRecords(
+				{
+					Aurora: record({ themeId: 'gone' }),
+					'Northern Lights': record({ themeId: 'gone' }),
+				},
+				themes,
+			),
+		).toEqual({
+			Aurora: record(),
+			'Northern Lights': record(),
+		});
+	});
+	it('drops it when no theme or several themes install there', () => {
+		expect(
+			resolveRecords({ Unknown: record({ themeId: 'gone' }) }, themes),
+		).toEqual({});
+		const twin = { ...aurora, id: 'aurora-twin' };
+		expect(
+			resolveRecords({ Aurora: record({ themeId: 'gone' }) }, [
+				...themes,
+				twin,
+			]),
+		).toEqual({});
 	});
 });
 
