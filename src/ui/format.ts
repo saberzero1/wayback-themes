@@ -56,8 +56,8 @@ export function remoteBadge(version: ArchiveVersion): Badge | null {
 
 /** The small labels shown on cards and in the detail view. */
 /**
- * The labels for a theme. `latest` is the newest version offered to this
- * user: its remote resources are flagged, since that's what they'd install.
+ * The labels for a theme. `latest` is the theme's current version offered to
+ * this user: its remote resources are flagged, since that's what they'd install.
  */
 export function themeBadges(
 	theme: ArchiveTheme,

@@ -11,7 +11,11 @@ import {
 	type ThemeInstaller,
 } from './themes/installer';
 import type { ThemeHost } from './themes/theme-host';
-import { isVersionSupported, visibleVersions } from './themes/version';
+import {
+	currentVersion,
+	isVersionSupported,
+	visibleVersions,
+} from './themes/version';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -70,6 +74,15 @@ export class ThemeController {
 
 	versionsOf(theme: ArchiveTheme): ArchiveVersion[] {
 		return visibleVersions(
+			theme,
+			this.appVersion,
+			this.settings.showUnsupported,
+		);
+	}
+
+	/** The version Obsidian installs, else the highest offered (see currentVersion). */
+	currentVersionOf(theme: ArchiveTheme): ArchiveVersion | undefined {
+		return currentVersion(
 			theme,
 			this.appVersion,
 			this.settings.showUnsupported,

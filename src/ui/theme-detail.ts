@@ -179,6 +179,16 @@ function renderVersions(
 				text: 'Installed',
 			});
 		}
+		if (version.version === theme.latest) {
+			const title = theme.repoGone
+				? "The version Obsidian's theme browser installed when the repository was last seen"
+				: "The version Obsidian's theme browser installs";
+			name.createSpan({
+				cls: ['wbt-badge', 'wbt-badge-current'],
+				text: 'Current',
+				attr: { title, 'aria-label': title },
+			});
+		}
 		const remote = remoteBadge(version);
 		if (remote) {
 			row.addClass('wbt-remote');

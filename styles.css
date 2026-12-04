@@ -168,6 +168,11 @@ body:not(.is-phone) .wbt-modal {
 	color: var(--color-green);
 }
 
+.wbt-badge-current {
+	background-color: rgb(var(--color-blue-rgb), 0.15);
+	color: var(--color-blue);
+}
+
 .wbt-badge-unlisted {
 	background-color: rgb(var(--color-orange-rgb), 0.15);
 	color: var(--color-orange);

@@ -23,9 +23,10 @@ Open**.
 
 - Search by theme name, author or repository, and filter by status (listed /
   no longer listed / never listed), dark or light mode, and whether the theme is installed.
-- Select a theme to see its details and every archived version, newest first,
-  with the date, the Obsidian version it requires, and where the archive found
-  it.
+- Select a theme to see its details and every archived version, highest
+  version number first, with the date, the Obsidian version it requires, and
+  where the archive found it. **Current** marks the version Obsidian's own
+  theme browser installs (or installed, when the repository is gone).
 - Select **Install** next to a version, then **Use** to switch to it.
 
 A theme is installed into `<vault>/.obsidian/themes/<theme name>/`, the same

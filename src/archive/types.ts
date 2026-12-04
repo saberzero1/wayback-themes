@@ -36,6 +36,8 @@ export interface ArchiveVersion {
 	remoteHosts?: string[];
 	/** Where the archive found this version: `release`, `commit`, ... */
 	source?: string;
+	/** The repository it came from; absent for copies found elsewhere. */
+	repo?: string;
 	/** ISO date of the commit or release this version came from. */
 	date?: string;
 }
@@ -74,7 +76,16 @@ export interface ArchiveTheme {
 	lastListed?: string;
 	/** Only for `unlisted` themes, which have no listing dates. */
 	neverListed?: NeverListed;
-	/** Versions, oldest first. Never empty. */
+	/**
+	 * The version Obsidian's own theme browser installs from `repo` now (the
+	 * archive's `latest`), if the archive knows it. Always one of `versions`.
+	 */
+	latest?: string;
+	/**
+	 * Versions by version number, lowest first (`legacy-*` snapshots before
+	 * numbered ones). Not by date: the last one isn't necessarily the current
+	 * one, see `latest`. Never empty.
+	 */
 	versions: ArchiveVersion[];
 }
 
