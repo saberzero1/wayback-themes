@@ -185,5 +185,9 @@ describe('Preview images', function () {
 			'placeholder',
 		);
 		await expect(browser.$('.wbt-gallery-nav')).not.toExist();
+		// The placeholder keeps the landscape frame, even for phone previews.
+		await expect(
+			browser.$('.wbt-detail .wbt-detail-image'),
+		).not.toHaveElementClass('wbt-portrait');
 	});
 });

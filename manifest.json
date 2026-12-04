@@ -1,7 +1,7 @@
 {
 	"id": "wayback-themes",
 	"name": "Wayback Themes",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"minAppVersion": "1.5.3",
 	"description": "Browse and install any archived version of any community theme, including themes that are no longer listed.",
 	"author": "saberzero1",

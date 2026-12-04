@@ -81,7 +81,10 @@ export function renderGallery(
 ): void {
 	const form = previewForm();
 	const images = imagesOf(theme, controller, form);
-	const portrait = form === 'mobile' && theme.previews.mobile.length > 0;
+	const portrait =
+		images.length > 0 &&
+		form === 'mobile' &&
+		theme.previews.mobile.length > 0;
 	const gallery = parent.createDiv({ cls: 'wbt-gallery' });
 	const frame = gallery.createDiv({
 		cls: portrait ? 'wbt-detail-image wbt-portrait' : 'wbt-detail-image',
