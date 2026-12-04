@@ -1,6 +1,6 @@
 {
 	"name": "wayback-themes",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "Browse and install every archived version of every Obsidian community theme, including themes that are no longer listed.",
 	"main": "main.js",
 	"type": "module",

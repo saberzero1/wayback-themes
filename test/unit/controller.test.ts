@@ -60,11 +60,15 @@ describe('ThemeController', () => {
 	it("presents the archive's latest as the current version", async () => {
 		const { controller } = setup();
 		const aurora = (await controller.loadIndex()).index.byId.get('aurora')!;
-		expect(controller.currentVersionOf(aurora)?.version).toBe('2.0.0');
+		// The fixture's latest is 1.0.0, below the higher-numbered 2.0.0.
+		expect(controller.currentVersionOf(aurora)?.version).toBe('1.0.0');
+		const { latest: _, ...noLatest } = aurora;
+		expect(controller.currentVersionOf(noLatest)?.version).toBe('2.0.0');
+		// A latest this Obsidian can't run falls back to the highest offered.
 		expect(
-			controller.currentVersionOf({ ...aurora, latest: '1.0.0' })
+			controller.currentVersionOf({ ...aurora, latest: '3.0.0' })
 				?.version,
-		).toBe('1.0.0');
+		).toBe('2.0.0');
 	});
 
 	it('installs, records and activates a theme', async () => {

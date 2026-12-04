@@ -125,6 +125,14 @@ describe('Theme browser', function () {
 			'1.0.0',
 			'legacy-20210101',
 		]);
+		// The archive's latest (what Obsidian installs) is marked, even when
+		// a higher-numbered version exists.
+		await expect(
+			browser.$('tr[data-version="1.0.0"] .wbt-badge-current'),
+		).toHaveText('Current');
+		await expect(
+			browser.$('tr[data-version="2.0.0"] .wbt-badge-current'),
+		).not.toExist();
 		await screenshot(`${await platform()}-detail`);
 		await expect(browser.$('.wbt-note')).toHaveText(
 			expect.stringContaining('1 version requires a newer version'),

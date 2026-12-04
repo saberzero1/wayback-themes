@@ -75,6 +75,11 @@ src/
   cover falls back to the screenshot. Cards always use the desktop cover; the
   theme page shows the whole set (`src/ui/screenshot.ts`). File names are the
   directory's image ids, so a URL's content never changes.
+- `latest` (per theme): the version Obsidian's own browser installs, kept
+  only when it names an archived version. `currentVersion()` uses it when
+  offered, else the highest offered version; versions are ordered by number,
+  so the highest isn't always the current one. Marked "Current" in the
+  version table. Per-version `repo` is parsed too.
 - Status `unlisted` (optional `unlisted: {submitted, why}`, parsed into
   `neverListed`): submitted to the community directory but never installable
   there, so no `first_listed`/`last_listed`. Shown as "Never listed" with the
@@ -154,8 +159,8 @@ instead of crashing.
   its hash in the version's `archive.json`.
 
 Themes in the fixture archive: `aurora` (formerly "Northern Lights"; legacy +
-1.0.0 + 2.0.0 + 3.0.0 that needs Obsidian 99; two desktop previews and one
-mobile preview), `old-paper` (removed, repo gone,
+1.0.0 + 2.0.0 + 3.0.0 that needs Obsidian 99; `latest` is 1.0.0, below the
+higher-numbered 2.0.0; two desktop previews and one mobile preview), `old-paper` (removed, repo gone,
 legacy only), `future-glass` (only an unsupported version, hidden by default;
 lists "Old Paper" as a former name, which must be ignored because another theme
 uses it), `rose-pine` (accented name, manifest with a BOM), `sketchbook`

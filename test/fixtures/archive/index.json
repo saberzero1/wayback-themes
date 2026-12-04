@@ -21,6 +21,7 @@
         "light"
       ],
       "screenshot": "screenshot.png",
+      "latest": "1.0.0",
       "previews": {
         "desktop": [
           "previews/101.webp",
