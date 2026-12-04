@@ -33,7 +33,7 @@ export function renderThemeCard(
 		themeBadges(
 			theme,
 			controller.stateOf(theme),
-			controller.versionsOf(theme)[0],
+			controller.currentVersionOf(theme),
 		),
 	);
 

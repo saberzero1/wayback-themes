@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ArchiveTheme, ArchiveVersion } from '../../src/archive/types';
 import {
 	compareVersions,
+	currentVersion,
 	isReleaseVersion,
 	isVersionSupported,
 	lastUpdated,
@@ -101,6 +102,27 @@ describe('visibleVersions', () => {
 	it('finds the latest supported version', () => {
 		expect(latestSupportedVersion(t, '1.5.0')?.version).toBe('2.0.0');
 		expect(latestSupportedVersion(t, '0.15.0')).toBeUndefined();
+	});
+});
+
+describe('currentVersion', () => {
+	// A theme whose author restarted the numbering: 1.1.8 is what Obsidian
+	// installs, 3.301 is an old copy from a previous repository.
+	const t: ArchiveTheme = {
+		...theme([v('1.1.7'), v('1.1.8', '1.0.0'), v('3.301')]),
+		latest: '1.1.8',
+	};
+
+	it("prefers the archive's latest over the highest version", () => {
+		expect(currentVersion(t, '1.5.0', false)?.version).toBe('1.1.8');
+		expect(latestSupportedVersion(t, '1.5.0')?.version).toBe('1.1.8');
+	});
+	it('falls back to the highest offered version', () => {
+		// latest needs a newer Obsidian and unsupported versions are hidden.
+		expect(currentVersion(t, '0.15.0', false)?.version).toBe('3.301');
+		expect(currentVersion(t, '0.15.0', true)?.version).toBe('1.1.8');
+		const noLatest = theme([v('1.1.8'), v('3.301')]);
+		expect(currentVersion(noLatest, '1.5.0', false)?.version).toBe('3.301');
 	});
 });
 

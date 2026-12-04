@@ -76,6 +76,8 @@ function parseVersion(raw: unknown): ArchiveVersion | null {
 	if (remoteHosts.length > 0) parsed.remoteHosts = remoteHosts;
 	const source = str(raw.source);
 	if (source) parsed.source = source;
+	const repo = str(raw.repo);
+	if (repo) parsed.repo = repo;
 	const date = str(raw.date);
 	if (date) parsed.date = date;
 	return parsed;
@@ -109,6 +111,10 @@ function parseTheme(id: string, raw: unknown): ArchiveTheme | null {
 		previews: parsePreviews(raw.previews),
 		versions,
 	};
+	const latest = str(raw.latest);
+	if (latest && versions.some((v) => v.version === latest)) {
+		theme.latest = latest;
+	}
 	const firstListed = str(raw.first_listed);
 	if (firstListed) theme.firstListed = firstListed;
 	const lastListed = str(raw.last_listed);

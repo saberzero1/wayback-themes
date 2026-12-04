@@ -110,6 +110,31 @@ describe('parseIndex', () => {
 		});
 	});
 
+	it('keeps latest only when it names an archived version', () => {
+		const parse = (latest: unknown) =>
+			parseIndex({
+				schema: 1,
+				themes: {
+					t: {
+						name: 'T',
+						repo: 'a/t',
+						latest,
+						versions: [
+							{ version: '0.1.1', css: 'theme.css', repo: 'a/t' },
+							{ version: '2.0.0', css: 'theme.css' },
+						],
+					},
+				},
+			}).themes[0];
+		const t = parse('0.1.1');
+		expect(t?.latest).toBe('0.1.1');
+		expect(t?.versions[0]?.repo).toBe('a/t');
+		expect(t?.versions[1]?.repo).toBeUndefined();
+		expect(parse('9.9.9')?.latest).toBeUndefined();
+		expect(parse(3)?.latest).toBeUndefined();
+		expect(parse(undefined)?.latest).toBeUndefined();
+	});
+
 	it('rejects unknown formats and schemas', () => {
 		expect(() => parseIndex(null)).toThrow(IndexFormatError);
 		expect(() => parseIndex({ schema: 1 })).toThrow(IndexFormatError);

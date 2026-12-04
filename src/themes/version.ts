@@ -39,7 +39,7 @@ export function isReleaseVersion(version: string): boolean {
 	return parseSemver(version) !== null;
 }
 
-/** The versions to offer, newest first. */
+/** The versions to offer, highest version number first. */
 export function visibleVersions(
 	theme: ArchiveTheme,
 	appVersion: string,
@@ -51,12 +51,27 @@ export function visibleVersions(
 	return [...versions].reverse();
 }
 
-/** The newest version this Obsidian can run, if any. */
+/**
+ * The version to present as the theme's current one: the version Obsidian
+ * installs (`latest`) when it's offered, else the highest offered version.
+ * Version numbers alone can mislead: a theme that moved repositories, or
+ * whose author restarted its numbering, can have a higher-numbered old copy.
+ */
+export function currentVersion(
+	theme: ArchiveTheme,
+	appVersion: string,
+	showUnsupported: boolean,
+): ArchiveVersion | undefined {
+	const versions = visibleVersions(theme, appVersion, showUnsupported);
+	return versions.find((v) => v.version === theme.latest) ?? versions[0];
+}
+
+/** The current version this Obsidian can run (see currentVersion), if any. */
 export function latestSupportedVersion(
 	theme: ArchiveTheme,
 	appVersion: string,
 ): ArchiveVersion | undefined {
-	return visibleVersions(theme, appVersion, false)[0];
+	return currentVersion(theme, appVersion, false);
 }
 
 /** The date of the theme's most recent archived version, for sorting. */
